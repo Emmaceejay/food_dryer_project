@@ -1,0 +1,323 @@
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  Food Dryer Firmware — main.cpp                                      ║
+// ║  PlatformIO / ESP32 Arduino framework                                ║
+// ║                                                                      ║
+// ║  Concurrency model: single non-blocking loop() + millis() timers.   ║
+// ║  No FreeRTOS tasks. PubSubClient is synchronous — all MQTT I/O      ║
+// ║  happens inside client.loop() called from loop(). Commands written  ║
+// ║  into state.pending by the callback are consumed here each cycle.   ║
+// ║                                                                      ║
+// ║  DEPENDENCY RULE enforced by compiler:                              ║
+// ║    SafetyMonitor and HeaterController MUST NOT #include any         ║
+// ║    WiFi or MQTT header. If they do, fix before committing.          ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+
+#include <Arduino.h>
+#include "Config.h"
+#include "DryerState.h"
+
+#include "StatusLed.h"
+#include "SensorManager.h"
+#include "FanController.h"
+#include "HeaterController.h"
+#include "SafetyMonitor.h"
+#include "DryingProfileManager.h"
+#include "ConfigManager.h"
+#include "CycleManager.h"
+#include "WiFiManager_App.h"
+#include "MqttManager.h"
+
+// ── Global state ──────────────────────────────────────────────────────
+static DryerState         state;
+
+// ── Module instances ──────────────────────────────────────────────────
+static StatusLed          statusLed;
+static SensorManager      sensors;
+static FanController      fans;
+static HeaterController   heater;
+static SafetyMonitor      safety;
+static DryingProfileManager profiles;
+static ConfigManager      config;
+static CycleManager       cycle;
+static WiFiManager_App    wifi;
+static MqttManager        mqtt;
+
+// ── Battery ADC ────────────────────────────────────────────────────────
+static unsigned long lastBatReadMs = 0;
+
+static void updateBatteryVoltage() {
+    if (millis() - lastBatReadMs < INTERVAL_BATSENSE_MS) return;
+    lastBatReadMs = millis();
+    uint32_t mV = analogReadMilliVolts(PIN_BATTERY_SENSE);
+    state.batteryVoltage = (float)mV * VBAT_DIVIDER_RATIO / 1000.0f;
+}
+
+// ── Factory reset (hold BOOT button) ───────────────────────────────────
+static unsigned long bootButtonPressedMs = 0;
+static bool          bootButtonHeld      = false;
+
+static void checkFactoryReset() {
+    bool pressed = (digitalRead(PIN_FACTORY_RESET) == LOW);   // active LOW
+    if (pressed) {
+        if (!bootButtonHeld) {
+            bootButtonHeld      = true;
+            bootButtonPressedMs = millis();
+        } else if (millis() - bootButtonPressedMs >= FACTORY_RESET_HOLD_MS) {
+            Serial.println("[Main] !! FACTORY RESET triggered — wiping config & creds.");
+            config.factoryReset();
+            wifi.eraseAndReboot();   // resets WiFi creds and restarts
+        }
+    } else {
+        bootButtonHeld = false;
+    }
+}
+
+// ── Hysteresis evaluation ─────────────────────────────────────────────
+// Runs every loop(); gate is cheap (float compare).
+// HeaterController's two-gate design means SafetyMonitor still wins
+// even if this function says "heat" — it cannot bypass the safety gate.
+static void evaluateHysteresis() {
+    if (isnan(state.tempChamber)) {
+        // No valid chamber reading — defer to SafetyMonitor which will
+        // have already cut heat if consecutive failures exceeded threshold.
+        heater.setTargetState(false);
+        return;
+    }
+
+    bool wantOn;
+    if (!state.heaterOn) {
+        // Currently off — turn on if temp below lower band
+        wantOn = (state.tempChamber < (state.targetTemp - HEATER_HYSTERESIS_C));
+    } else {
+        // Currently on — turn off only if temp exceeds upper band
+        wantOn = (state.tempChamber <= (state.targetTemp + HEATER_HYSTERESIS_C));
+    }
+
+    // Only heat during an active cycle
+    bool cycleActive = (state.cycleState == CycleState::RUNNING);
+    heater.setTargetState(wantOn && cycleActive);
+}
+
+// ── Fan auto mode ─────────────────────────────────────────────────────
+// In AUTO mode, fan speeds come from the active profile.
+// In MANUAL mode, the app has already called setFan1/2Speed via a command.
+static void applyFanAutoMode() {
+    const DryingProfile& active = profiles.getActiveProfile();
+    if (state.fan1Mode == FanMode::AUTO && state.cycleState == CycleState::RUNNING) {
+        fans.setFan1Speed(active.fan1DefaultPct);
+    }
+    if (state.fan2Mode == FanMode::AUTO && state.cycleState == CycleState::RUNNING) {
+        fans.setFan2Speed(active.fan2DefaultPct);
+    }
+    // Fans off when not running (unless manually overridden)
+    if (state.cycleState == CycleState::IDLE || state.cycleState == CycleState::STOPPED) {
+        if (state.fan1Mode == FanMode::AUTO) fans.setFan1Speed(0);
+        if (state.fan2Mode == FanMode::AUTO) fans.setFan2Speed(0);
+    }
+    // On pause: fans run gently to prevent moisture reabsorption
+    if (state.cycleState == CycleState::PAUSED) {
+        if (state.fan1Mode == FanMode::AUTO) fans.setFan1Speed(30);
+        if (state.fan2Mode == FanMode::AUTO) fans.setFan2Speed(25);
+    }
+}
+
+// ── LED pattern selection ─────────────────────────────────────────────
+static void updateLedPattern() {
+    // Alerts always win
+    if (state.alertFlags != ALERT_NONE && state.alertFlags != ALERT_RESUMED_AFTER_RESTART) {
+        statusLed.setPattern(LedPattern::FAST_BLINK);
+        return;
+    }
+    if (!wifi.isConnected() || !state.mqttConnected) {
+        statusLed.setPattern(LedPattern::SLOW_BLINK);
+        return;
+    }
+    if (state.cycleState == CycleState::RUNNING) {
+        statusLed.setPattern(LedPattern::HEARTBEAT);
+    } else {
+        statusLed.setPattern(LedPattern::DOUBLE_BLINK);
+    }
+}
+
+// ── Command processing ────────────────────────────────────────────────
+// Consumes state.pending (written by MqttManager callback) and applies
+// changes to state / modules.  Runs once per loop() iteration.
+static void processCommand() {
+    PendingCommand& cmd = state.pending;
+    if (!cmd.hasCommand) return;
+
+    // ── cycle_action ─────────────────────────────────────────────────
+    if (cmd.cycleAction == "start") {
+        cycle.start(state, config);
+    } else if (cmd.cycleAction == "pause") {
+        cycle.pause(state, config);
+    } else if (cmd.cycleAction == "resume") {
+        cycle.resume(state, config);
+    } else if (cmd.cycleAction == "stop") {
+        cycle.stop(state, config);
+    }
+
+    // ── profile selection ─────────────────────────────────────────────
+    if (!cmd.setProfile.isEmpty()) {
+        if (profiles.selectProfile(cmd.setProfile, state, fans)) {
+            config.setLastProfileId(state.activeProfile);
+        }
+    }
+
+    // ── target temperature override ───────────────────────────────────
+    if (cmd.setTargetTemp > 0.0f) {
+        state.targetTemp = cmd.setTargetTemp;
+    }
+
+    // ── fan control ───────────────────────────────────────────────────
+    if (cmd.setFan1Auto) {
+        state.fan1Mode = FanMode::AUTO;
+    } else if (cmd.fan1SpeedPct >= 0) {
+        state.fan1Mode = FanMode::MANUAL;
+        fans.setFan1Speed((uint8_t)cmd.fan1SpeedPct);
+    }
+    if (cmd.setFan2Auto) {
+        state.fan2Mode = FanMode::AUTO;
+    } else if (cmd.fan2SpeedPct >= 0) {
+        state.fan2Mode = FanMode::MANUAL;
+        fans.setFan2Speed((uint8_t)cmd.fan2SpeedPct);
+    }
+
+    // ── heater override ───────────────────────────────────────────────
+    if (cmd.heaterForceOff)  state.heaterForceOff = true;
+    if (cmd.heaterAuto)      state.heaterForceOff = false;
+
+    // ── alert acknowledgement ─────────────────────────────────────────
+    // SafetyMonitor validates that underlying condition has cleared
+    // before honouring the ack (prevents premature latch release).
+    // ALERT_DRY_COMPLETE is informational (not a safety latch) so it is
+    // cleared here directly without condition checking.
+    if (cmd.ackAlerts) {
+        safety.operatorAckAlerts(state, heater);
+
+        if (state.alertFlags & ALERT_DRY_COMPLETE) {
+            state.alertFlags &= ~ALERT_DRY_COMPLETE;
+            Serial.println("[Main] DRY_COMPLETE alert acknowledged and cleared.");
+        }
+    }
+
+    // ── MQTT broker reconfiguration ───────────────────────────────────
+    if (!cmd.newMqttHost.isEmpty()) {
+        config.setMqttHost(cmd.newMqttHost);
+        if (cmd.newMqttPort > 0)  config.setMqttPort(cmd.newMqttPort);
+        if (cmd.newMqttTls)       config.setMqttTls(cmd.newMqttTls);
+        if (!cmd.newMqttUser.isEmpty()) config.setMqttUser(cmd.newMqttUser);
+        if (!cmd.newMqttPass.isEmpty()) config.setMqttPass(cmd.newMqttPass);
+        Serial.println("[Main] Broker config updated — reconnecting...");
+        // Disconnect; MqttManager.update() will reconnect with new config
+    }
+
+    // ── custom profile push ───────────────────────────────────────────
+    if (!cmd.customProfileJson.isEmpty()) {
+        String err;
+        if (!profiles.pushCustomProfile(cmd.customProfileJson, err)) {
+            Serial.println("[Main] Custom profile rejected: " + err);
+        }
+    }
+
+    cmd.clear();
+}
+
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  setup()                                                             ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+void setup() {
+    Serial.begin(115200);
+    delay(100);
+    Serial.println("\n\n[Main] Food Dryer Firmware " FIRMWARE_VERSION " — boot");
+
+    // ── GPIO ─────────────────────────────────────────────────────────
+    pinMode(PIN_FACTORY_RESET, INPUT_PULLUP);   // BOOT button, active LOW
+    analogReadResolution(12);                    // 12-bit ADC on ESP32
+
+    // ── Module init ───────────────────────────────────────────────────
+    statusLed.init();
+    statusLed.setPattern(LedPattern::SLOW_BLINK);
+
+    config.init();
+    profiles.init();
+    sensors.init();
+    fans.init();
+    heater.init();
+    safety.init();
+
+    // Restore last profile from NVS
+    profiles.selectProfile(config.getLastProfileId(), state, fans);
+
+    // Restore cycle checkpoint (may set state.cycleState = INTERRUPTED)
+    cycle.init(state, config);
+
+    // ── WiFi (blocking until connected or portal times out) ───────────
+    statusLed.setPattern(LedPattern::PORTAL_SOLID);
+    wifi.init(mqtt.deviceName().isEmpty() ? "Unknown" : mqtt.deviceName(),
+              config.getAuthToken());
+
+    // ── MQTT ─────────────────────────────────────────────────────────
+    mqtt.init(config);
+    mqtt.bindState(&state);
+
+    Serial.println("[Main] Setup complete. Entering control loop.");
+    statusLed.setPattern(LedPattern::SLOW_BLINK);   // connecting to broker
+}
+
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  loop()                                                              ║
+// ║                                                                      ║
+// ║  Module call order is significant:                                   ║
+// ║    1. Safety always runs first (no rate limit, cheapest check)       ║
+// ║    2. Sensors update state (may set fault flags)                     ║
+// ║    3. Safety re-evaluates after fresh sensor data                    ║
+// ║    4. Hysteresis sets heater target state                            ║
+// ║    5. Heater and fans drive GPIO                                     ║
+// ║    6. Cycle tracks elapsed time and saves checkpoints                ║
+// ║    7. Commands from MQTT are applied                                 ║
+// ║    8. WiFi/MQTT connectivity maintained                              ║
+// ║    9. LED reflects overall state                                     ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+void loop() {
+    // 1. Safety first — cheap comparisons, feeds WDT
+    safety.update(state, heater, fans);
+
+    // 2. Read sensors (rate-capped; updates state.tempChamber etc.)
+    sensors.update(state);
+
+    // 3. Safety second pass — now has fresh sensor data
+    safety.update(state, heater, fans);
+
+    // 4. Hysteresis control — tells HeaterController what it wants
+    evaluateHysteresis();
+
+    // 5. Actuators — HeaterController resolves two-gate, drives relay/SSR
+    heater.update(state);
+    fans.update(state);
+    applyFanAutoMode();
+
+    // 6. Cycle time tracking and checkpoint saves
+    cycle.update(state, config);
+
+    // 7. Consume any pending MQTT command
+    processCommand();
+
+    // 8. Battery voltage sense (rate-capped, optional)
+    updateBatteryVoltage();
+
+    // 9. Factory reset check
+    checkFactoryReset();
+
+    // 10. WiFi / MQTT maintenance
+    wifi.update();
+    mqtt.update(state, config);
+
+    // 11. Status LED
+    updateLedPattern();
+    statusLed.update();
+
+    // Note: no delay() here — all modules use millis() for their own
+    // timing, so loop() runs as fast as the hardware allows, which keeps
+    // safety response latency to microseconds rather than milliseconds.
+}

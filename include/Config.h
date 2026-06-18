@@ -1,0 +1,131 @@
+#pragma once
+
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║  Config.h — Compile-time constants for the Food Dryer firmware  ║
+// ║  Edit this file to match your physical wiring before flashing.  ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ── Fan wiring backend ───────────────────────────────────────────────
+// Uncomment exactly ONE:
+//
+//   FAN_WIRING_RELAY         → 2-wire DC fans switched on/off by relay.
+//                               Full speed or off — no speed variation.
+//                               No RPM feedback. Simplest wiring.   ← ACTIVE
+//
+//   FAN_WIRING_2PIN_MOSFET   → 2-wire fans via N-MOSFET low-side switch.
+//                               Variable speed via LEDC PWM. No RPM feedback.
+//
+//   FAN_WIRING_4PIN_PWM_TACH → 4-wire PC-style fans with 25 kHz PWM
+//                               control + open-collector tach output.
+//                               Variable speed + RPM stall detection.
+// ─────────────────────────────────────────────────────────────────────
+#define FAN_WIRING_RELAY
+// #define FAN_WIRING_2PIN_MOSFET
+// #define FAN_WIRING_4PIN_PWM_TACH
+
+// ── Relay polarity — set to match your relay module ──────────────────
+// ACTIVE_HIGH: GPIO HIGH → relay energised → fan/heater ON
+//              Safe at boot (GPIOs default LOW → relay open).
+// ACTIVE_LOW:  GPIO LOW  → relay energised → fan/heater ON
+//              Common on cheap relay modules with transistor drivers.
+//              If using ACTIVE_LOW, ensure setup() drives the pin HIGH
+//              before anything else to avoid a brief turn-on at boot.
+//
+// IMPORTANT: keep fan relay polarity the SAME as heater relay polarity
+// so a single relay module board can control all three channels.
+// ─────────────────────────────────────────────────────────────────────
+#define RELAY_ACTIVE_HIGH   // comment out and use RELAY_ACTIVE_LOW if needed
+// #define RELAY_ACTIVE_LOW
+
+#ifdef RELAY_ACTIVE_HIGH
+  #define RELAY_ON_LEVEL  HIGH
+  #define RELAY_OFF_LEVEL LOW
+#else
+  #define RELAY_ON_LEVEL  LOW
+  #define RELAY_OFF_LEVEL HIGH
+#endif
+
+// ── GPIO pin assignments ─────────────────────────────────────────────
+#define PIN_DHT22_INLET       4    // DHT22 #1: inlet / ambient air (10kΩ pull-up to 3.3V)
+#define PIN_DHT22_CHAMBER    16    // DHT22 #2: chamber / exhaust air (10kΩ pull-up to 3.3V)
+
+// Fan relay control pins (shared naming kept so FanController works with
+// all three backends without changing pin numbers)
+#define PIN_FAN1_PWM         17    // Fan 1 relay control (or PWM if using MOSFET/4-wire)
+#define PIN_FAN1_TACH         5    // Fan 1 tach — unused in relay mode
+#define PIN_FAN2_PWM         18    // Fan 2 relay control (or PWM if using MOSFET/4-wire)
+#define PIN_FAN2_TACH        19    // Fan 2 tach — unused in relay mode
+
+// Heater relay: must match RELAY_ACTIVE_HIGH / RELAY_ACTIVE_LOW above.
+// Use all three relay channels on the same module board for simplicity.
+#define PIN_HEATER_RELAY     23    // Heater relay control
+
+// Optional: wire the hardware thermal-fuse's status here so firmware
+// can log when the physical fuse trips (the fuse still acts independently).
+#define PIN_THERMAL_CUTOFF   34    // Input-only ADC1 pin; external pull-up required
+
+// Battery voltage divider: R1=100kΩ (high side), R2=27kΩ (low side)
+// → V_pin = V_bat × 27/(100+27) ≈ V_bat / 4.704
+// Do NOT connect 12 V directly to this pin.
+#define PIN_BATTERY_SENSE    35    // Input-only ADC1 pin
+
+#define PIN_STATUS_LED        2    // Onboard LED on most ESP32 devkits (active HIGH)
+#define PIN_FACTORY_RESET     0    // Onboard BOOT button (active LOW, internal pull-up)
+
+// ── LEDC (PWM) channels and frequencies ─────────────────────────────
+#define LEDC_CH_FAN1          0
+#define LEDC_CH_FAN2          1
+#define LEDC_RESOLUTION       8           // bits → duty 0-255
+#define LEDC_FREQ_2WIRE    1000U          // Hz  — for 2-wire MOSFET fans
+#define LEDC_FREQ_4WIRE   25000U          // Hz  — ATX 4-wire standard
+
+// ── Safety thresholds ────────────────────────────────────────────────
+// Firmware overtemp cutoff (layer 2). Must be well below the
+// physical thermal fuse trip point (layer 1, hardware).
+#define OVERTEMP_CUTOFF_C       85.0f   // °C — hard cutoff, latches until ack'd
+#define OVERTEMP_RECOVERY_MARGIN 5.0f   // °C — chamber must drop target+margin before ack clears
+#define SENSOR_FAULT_THRESHOLD   3      // consecutive DHT22 failures → fault alert
+#define FAN_STALL_TIMEOUT_MS  5000UL   // ms at 0 RPM (while commanded on) before stall alert
+
+// ── Heater hysteresis band ───────────────────────────────────────────
+// Heater ON when chamber < (target − BAND), OFF when > (target + BAND).
+// ±1.5°C is wide enough to avoid relay chatter, tight enough for food safety.
+#define HEATER_HYSTERESIS_C     1.5f   // °C
+
+// ── Drying completion detection ───────────────────────────────────────
+// ΔAH (absolute humidity difference inlet→chamber) must stay below the
+// active profile's dryDoneThresholdGm3 for this long before the cycle is
+// automatically marked COMPLETED.  30 minutes filters sensor noise and
+// catches the slow final phase of drying without false-triggering.
+#define DRY_COMPLETE_HOLD_MS   1800000UL   // 30 minutes continuous below threshold
+
+// ── Timing intervals ─────────────────────────────────────────────────
+#define INTERVAL_SENSOR_MS       2500UL    // DHT22 min ~2 s, use 2.5 s
+#define INTERVAL_TELEMETRY_MS   30000UL    // MQTT telemetry publish cadence
+#define INTERVAL_MQTT_RECONNECT  5000UL    // Retry delay if broker drops
+#define INTERVAL_DUTY_WINDOW_MS 600000UL   // 10-min window for duty% rolling avg
+#define INTERVAL_CHECKPOINT_MS  300000UL   // 5-min cycle checkpoint save
+#define INTERVAL_BATSENSE_MS     5000UL    // Battery ADC read cadence
+#define INTERVAL_TELEMETRY_CHANGE_MS 2000UL // Min gap between on-change publishes
+
+// ── Factory reset ────────────────────────────────────────────────────
+#define FACTORY_RESET_HOLD_MS   5000UL    // Hold BOOT button this long to wipe creds
+
+// ── Device identity ──────────────────────────────────────────────────
+#define DEVICE_TYPE       "food_dryer"
+#define FIRMWARE_VERSION  "0.1.0"
+#define AP_NAME_PREFIX    "Dryer_"    // Captive-portal AP: "Dryer_XXXXXX"
+
+// ── MQTT defaults (overridden at runtime via ConfigManager/Preferences) ─
+// Use the HiveMQ public broker for development bring-up only.
+// Switch to a private broker before any real food-safety use.
+#define MQTT_DEFAULT_HOST  "broker.hivemq.com"
+#define MQTT_DEFAULT_PORT  1883
+#define MQTT_DEFAULT_TLS   false
+
+// ── Battery ADC ──────────────────────────────────────────────────────
+// V_bat = analogReadMilliVolts(PIN_BATTERY_SENSE) × VBAT_DIVIDER_RATIO / 1000.0
+#define VBAT_DIVIDER_RATIO  4.704f   // (R1+R2)/R2 = 127/27 ≈ 4.704
+
+// ── Custom profile storage ───────────────────────────────────────────
+#define MAX_CUSTOM_PROFILES  5

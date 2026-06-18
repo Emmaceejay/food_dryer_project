@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Food Dryer — Housing & Airflow Design Document</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 11pt;
+            color: #1a1a1a;
+            line-height: 1.65;
+            background: #fff;
+        }
+
+        @page {
+            size: A4;
+            margin: 18mm 15mm 18mm 20mm;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            .page-break { page-break-before: always; }
+            .avoid-break { page-break-inside: avoid; }
+            body { font-size: 10pt; }
+            pre { font-size: 7.5pt; }
+        }
+
+        /* ── Cover ── */
+        .cover {
+            min-height: 96vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 4px solid #2c6e2e;
+            border-radius: 6px;
+            padding: 50px 40px;
+            margin-bottom: 30px;
+        }
+
+        .cover .label {
+            font-size: 9pt;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: #2c6e2e;
+            margin-bottom: 18px;
+        }
+
+        .cover h1 {
+            font-size: 30pt;
+            color: #1a4a1c;
+            margin-bottom: 8px;
+        }
+
+        .cover h2 {
+            font-size: 14pt;
+            color: #555;
+            font-weight: 400;
+            margin-bottom: 28px;
+            max-width: 480px;
+        }
+
+        .cover .rule {
+            width: 70px;
+            height: 3px;
+            background: #2c6e2e;
+            margin: 22px auto;
+        }
+
+        .cover .description {
+            font-size: 11pt;
+            color: #444;
+            max-width: 520px;
+            line-height: 1.7;
+        }
+
+        .cover .meta {
+            margin-top: 36px;
+            font-size: 10pt;
+            color: #777;
+            line-height: 2;
+        }
+
+        /* ── TOC ── */
+        .toc {
+            background: #f7faf7;
+            border: 1px solid #c8e6c9;
+            border-left: 5px solid #2c6e2e;
+            border-radius: 4px;
+            padding: 22px 28px;
+            margin-bottom: 30px;
+        }
+
+        .toc h3 {
+            color: #2c6e2e;
+            font-size: 13pt;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #2c6e2e;
+            padding-bottom: 6px;
+        }
+
+        .toc ol { padding-left: 22px; }
+        .toc li { margin: 5px 0; color: #333; }
+
+        /* ── Sections ── */
+        .section { margin-bottom: 32px; }
+
+        h2.section-title {
+            font-size: 15pt;
+            color: #1a4a1c;
+            border-left: 6px solid #2c6e2e;
+            padding: 6px 0 6px 14px;
+            margin: 28px 0 16px 0;
+            background: #f0f7f0;
+        }
+
+        h3 {
+            font-size: 11.5pt;
+            color: #2c6e2e;
+            margin: 18px 0 8px 0;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #c8e6c9;
+        }
+
+        p { margin-bottom: 10px; }
+
+        ul, ol { padding-left: 22px; margin-bottom: 12px; }
+        li { margin-bottom: 5px; }
+
+        /* ── Tables ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 9.5pt;
+        }
+
+        thead th {
+            background: #2c6e2e;
+            color: #fff;
+            padding: 8px 11px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 7px 11px;
+            border-bottom: 1px solid #ddd;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td { background: #f5fbf5; }
+
+        /* ── ASCII diagrams ── */
+        pre {
+            background: #f4f4f4;
+            border: 1px solid #ccc;
+            border-left: 4px solid #2c6e2e;
+            padding: 13px 14px;
+            font-family: 'Courier New', 'Lucida Console', monospace;
+            font-size: 8pt;
+            line-height: 1.38;
+            white-space: pre;
+            overflow: auto;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        /* ── Callout boxes ── */
+        .info-box {
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            border-left: 5px solid #2c6e2e;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .warning-box {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-left: 5px solid #f9a825;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .danger-box {
+            background: #fce4ec;
+            border: 1px solid #f48fb1;
+            border-left: 5px solid #c62828;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .info-box strong, .warning-box strong, .danger-box strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 10.5pt;
+        }
+
+        code {
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            border-radius: 3px;
+            padding: 1px 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 9pt;
+            color: #1a4a1c;
+        }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            font-size: 8.5pt;
+            color: #aaa;
+            margin-top: 30px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        /* ── Print hint (screen only) ── */
+        .print-hint {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-left: 5px solid #1565c0;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+            font-size: 10pt;
+        }
+    </style>
+</head>
+<body>
+
+<!-- PRINT HINT (screen only) -->
+<div class="print-hint no-print">
+    <strong>📄 To save as PDF:</strong> Press <strong>Ctrl + P</strong> (or Cmd+P on Mac) →
+    Change the printer to <strong>"Save as PDF"</strong> or <strong>"Microsoft Print to PDF"</strong> →
+    Set paper size to <strong>A4</strong> → Click <strong>Save</strong>.
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  COVER PAGE                                        -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="cover">
+    <div class="label">Technical Design Document</div>
+    <h1>☀️ Solar Food Dryer</h1>
+    <h2>Housing Design · Dual-Plenum Airflow System · Heat Distribution</h2>
+    <div class="rule"></div>
+    <p class="description">
+        A complete technical guide covering the drying chamber layout,
+        dual-plenum heat distribution, full airflow circuit, PTC heater
+        positioning, exhaust placement, hole sizing specifications,
+        tray layout, and component placement for field assembly.
+    </p>
+    <div class="rule"></div>
+    <div class="meta">
+        <div><strong>Controller:</strong> ESP32 (upesy_wroom) · PlatformIO · Arduino Framework</div>
+        <div><strong>Connectivity:</strong> MQTT · HiveMQ (dev) / Mosquitto (production)</div>
+        <div><strong>Power Supply:</strong> 12V / 100Ah Battery · Solar Panel · 12V DC PTC Heaters (2 × 100W)</div>
+        <div><strong>Drying Capability:</strong> Fruits · Vegetables · Meat · Fish</div>
+        <div style="margin-top:16px; color:#aaa;">Version 1.0 &nbsp;·&nbsp; June 2026</div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  TABLE OF CONTENTS                                 -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="toc avoid-break">
+    <h3>Table of Contents</h3>
+    <ol>
+        <li>Design Overview &amp; Food Safety Reference</li>
+        <li>Housing Dimensions (from CAD Drawing)</li>
+        <li>How the Dryer Works — Simple Explanation</li>
+        <li>Dual Inlet Plenum Design</li>
+        <li>Plenum Hole Sizing &amp; Grid Spacing</li>
+        <li>PTC Heater Positioning &amp; Fresh Air Intake</li>
+        <li>Exhaust Fan Positioning (Top Center Roof)</li>
+        <li>Tray Specifications &amp; Stack Layout</li>
+        <li>Component Placement Summary</li>
+        <li>Firmware GPIO Mapping &amp; Safety Design</li>
+        <li>Fabrication Notes &amp; Assembly Order</li>
+    </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 1: OVERVIEW                               -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section">
+    <h2 class="section-title">1. Design Overview &amp; Food Safety Reference</h2>
+
+    <p>This food dryer is a solar-powered dehydrator built around an ESP32 microcontroller,
+    two 12V DC PTC fan-heater units, two DHT22 temperature/humidity sensors, and a relay-controlled
+    exhaust fan. The dual-plenum design ensures hot dry air reaches every tray level simultaneously
+    from both sides of the chamber.</p>
+
+    <div class="info-box">
+        <strong>Three Core Design Principles</strong>
+        <ul>
+            <li>Fresh ambient air is continuously drawn <em>in</em> — humid air is continuously expelled <em>out</em>. Air never recirculates.</li>
+            <li>Both plenums deliver hot air simultaneously from opposite sides of every tray.</li>
+            <li>Exhaust fan runs continuously throughout the entire drying cycle, including heater-off periods.</li>
+        </ul>
+    </div>
+
+    <h3>Food Safety Temperature Reference</h3>
+    <table>
+        <thead>
+            <tr><th>Food Type</th><th>Target Temp</th><th>Typical Duration</th><th>Safety Note</th></tr>
+        </thead>
+        <tr><td>Fruits</td><td>55–60 °C</td><td>6–12 hours</td><td>Lower risk; duration matters most</td></tr>
+        <tr><td>Vegetables</td><td>50–55 °C</td><td>4–10 hours</td><td>Low risk, generous safety margin</td></tr>
+        <tr><td><strong>Meat (jerky)</strong></td><td><strong>63–68 °C sustained</strong></td><td>6–10 hours</td><td>Must clear the 4–60 °C danger zone within 4 hours</td></tr>
+        <tr><td><strong>Fish</strong></td><td><strong>65–70 °C sustained</strong></td><td>6–12 hours</td><td>Higher spoilage risk — use the upper end of the range</td></tr>
+    </table>
+
+    <div class="danger-box">
+        <strong>⚠️ Food Safety — Meat &amp; Fish</strong>
+        The firmware enforces a minimum temperature floor of 60 °C for meat and fish profiles.
+        The chamber DHT22 sensor must confirm sustained temperature. Always cross-check
+        with an independent thermometer at Tray 2 height (440 mm from floor) on the first several batches.
+        Do not use this dryer for meat or fish until the temperature accuracy has been
+        verified against a known reference thermometer.
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 2: DIMENSIONS                             -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">2. Housing Dimensions (from CAD Drawing)</h2>
+    <p>All measurements are in millimetres. Based on the AutoCAD drawing provided.</p>
+
+    <table>
+        <thead>
+            <tr><th>Dimension</th><th>Value (mm)</th><th>Description</th></tr>
+        </thead>
+        <tr><td>Overall width</td><td>910</td><td>Left to right, outer wall to outer wall</td></tr>
+        <tr><td>Overall depth</td><td>580</td><td>Front to back, outer wall to outer wall</td></tr>
+        <tr><td>Overall height</td><td>760</td><td>Floor to roof panel, internal</td></tr>
+        <tr><td>Chimney above roof</td><td>123</td><td>Exhaust vent stack protruding above top panel</td></tr>
+        <tr><td>Left outer wall</td><td>50</td><td>Insulated panel</td></tr>
+        <tr><td>Right outer wall</td><td>50</td><td>Insulated panel</td></tr>
+        <tr><td>Left plenum width</td><td>150</td><td>Inlet plenum — left side</td></tr>
+        <tr><td>Right plenum width</td><td>150</td><td>Inlet plenum — right side</td></tr>
+        <tr><td><strong>Drying chamber width</strong></td><td><strong>510</strong></td><td>910 − 50 − 150 − 150 − 50 = 510 mm</td></tr>
+        <tr><td>Heater bay height</td><td>100</td><td>Bottom clearance below Tray 1 — PTC heaters sit here</td></tr>
+        <tr><td>Usable tray height</td><td>660</td><td>760 − 100 = 660 mm usable; 2 tray levels spaced 220 mm apart</td></tr>
+        <tr><td>Tray 1 position (from floor)</td><td>220</td><td>First tray — 120 mm clearance above the 100 mm heater bay</td></tr>
+        <tr><td>Tray 2 position (from floor)</td><td>440</td><td>Second tray — 220 mm gap between Tray 1 and Tray 2</td></tr>
+        <tr><td>Headroom above Tray 2</td><td>220</td><td>Free air volume for moist air to collect before exhaust draws it out</td></tr>
+        <tr><td>Tray width</td><td>480</td><td>510 − 15 mm air lane each side</td></tr>
+        <tr><td>Tray depth</td><td>510</td><td>580 mm total depth minus front/rear wall clearances</td></tr>
+        <tr><td>Leg height (minimum)</td><td>100</td><td>Required for PTC fresh-air intake from below</td></tr>
+        <tr><td>Leg height (recommended)</td><td>150</td><td>Gives better airflow and easier cleaning under dryer</td></tr>
+    </table>
+
+    <pre>
+PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
+
+←────────────────────────────── 910 ──────────────────────────────→
+ ←50→  ←────── 150 ──────→  ←───────── 510 ─────────→  ←─ 150 ─→  ←50→
+
+ ┌──┬──────────────────────┬───────────────────────────┬──────────────────────┬──┐
+ │  │ ░░░░░░░░░░░░░░░░░░░░ │                           │ ░░░░░░░░░░░░░░░░░░░ │  │
+ │  │ ░                  ░ │  ╔═════════════════════╗  │ ░                 ░ │  │
+ │  │ ░  LEFT INLET      ░ │  ║  WIRE MESH TRAY     ║  │ ░  RIGHT INLET   ░ │  │
+ │  │ ░  PLENUM  (150mm) ░ │  ║  480mm × 510mm      ║  │ ░  PLENUM (150mm)░ │  │
+ │  │ ░                  ░ │  ╚═════════════════════╝  │ ░                 ░ │  │
+ │  │ ░  PERF. DIVIDER   ░ │      × 2 tray levels      │ ░  PERF. DIVIDER  ░ │  │
+ │  │ ░                  ░ │                           │ ░                 ░ │  │
+ │  │ ░  [PTC HEATER ↑]  ░ │  ⊕ DHT22-CHAMBER         │ ░  [PTC HEATER ↑] ░ │  │
+ │  │ ░░░░░░░░░░░░░░░░░░░░ │  ⊕ DHT22-INLET           │ ░░░░░░░░░░░░░░░░░░░ │  │
+ └──┴──────────────────────┴───────────────────────────┴──────────────────────┴──┘
+              DOOR — full-width, front face
+
+                        EXHAUST FAN + CHIMNEY
+                  centered in roof panel at 455mm from each wall
+    </pre>
+
+    <p><strong>Figure 1 — Plan View (Top-Down Section)</strong></p>
+    <svg viewBox="0 0 700 460" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;display:block;margin:10px 0 20px 0;font-family:Arial,sans-serif;" class="avoid-break">
+      <defs>
+        <marker id="arrowOrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#e65100"/>
+        </marker>
+      </defs>
+      <!-- OUTER WALLS -->
+      <rect x="0" y="0" width="700" height="37" fill="#90a4ae"/>
+      <rect x="0" y="413" width="700" height="37" fill="#90a4ae"/>
+      <rect x="0" y="0" width="38" height="450" fill="#90a4ae"/>
+      <rect x="662" y="0" width="38" height="450" fill="#90a4ae"/>
+      <!-- Wall labels -->
+      <text x="350" y="25" text-anchor="middle" fill="white" font-size="10" font-weight="bold">FRONT WALL (exterior)</text>
+      <text x="350" y="435" text-anchor="middle" fill="white" font-size="10">REAR WALL</text>
+      <text x="19" y="228" text-anchor="middle" fill="white" font-size="9" transform="rotate(-90,19,228)">LEFT OUTER WALL (50mm)</text>
+      <text x="681" y="228" text-anchor="middle" fill="white" font-size="9" transform="rotate(90,681,228)">RIGHT OUTER WALL (50mm)</text>
+      <!-- LEFT PLENUM background -->
+      <rect x="38" y="37" width="115" height="376" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+      <!-- Left plenum labels -->
+      <text x="95" y="80" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="bold">LEFT</text>
+      <text x="95" y="96" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="bold">INLET</text>
+      <text x="95" y="112" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="bold">PLENUM</text>
+      <text x="95" y="130" text-anchor="middle" fill="#e65100" font-size="9">150mm wide</text>
+      <text x="95" y="145" text-anchor="middle" fill="#e65100" font-size="9">SEALED TOP &amp; SIDES</text>
+      <!-- LEFT PTC HEATER box -->
+      <rect x="57" y="285" width="76" height="50" fill="#ff6d00" rx="4"/>
+      <text x="95" y="306" text-anchor="middle" fill="white" font-size="9" font-weight="bold">PTC HEATER</text>
+      <text x="95" y="319" text-anchor="middle" fill="white" font-size="9">+ FAN (GPIO23)</text>
+      <text x="95" y="332" text-anchor="middle" fill="white" font-size="9">↓ air intake below</text>
+      <!-- LEFT PERFORATED DIVIDER -->
+      <rect x="150" y="37" width="7" height="376" fill="#9e9e9e" stroke="#616161" stroke-width="1"/>
+      <circle cx="153" cy="70" r="3.5" fill="#e65100"/><circle cx="153" cy="100" r="3.5" fill="#e65100"/>
+      <circle cx="153" cy="130" r="3.5" fill="#e65100"/><circle cx="153" cy="160" r="3.5" fill="#e65100"/>
+      <circle cx="153" cy="190" r="3.5" fill="#e65100"/><circle cx="153" cy="220" r="3.5" fill="#e65100"/>
+      <circle cx="153" cy="250" r="3.5" fill="#e65100"/><circle cx="153" cy="280" r="3.5" fill="#e65100"/>
+      <circle cx="153" cy="310" r="3.5" fill="#e65100"/><circle cx="153" cy="340" r="3.5" fill="#e65100"/>
+      <circle cx="153" cy="370" r="3.5" fill="#e65100"/><circle cx="153" cy="400" r="3.5" fill="#e65100"/>
+      <!-- CHAMBER -->
+      <rect x="157" y="37" width="386" height="376" fill="#e8f5e9" stroke="#2c6e2e" stroke-width="1.5"/>
+      <!-- Tray outline in chamber -->
+      <rect x="173" y="57" width="354" height="336" fill="none" stroke="#5d4037" stroke-width="1.5" stroke-dasharray="10,5" rx="2"/>
+      <text x="350" y="220" text-anchor="middle" fill="#4e342e" font-size="12" font-weight="bold">WIRE MESH TRAY</text>
+      <text x="350" y="238" text-anchor="middle" fill="#8d6e63" font-size="11">480mm × 510mm</text>
+      <text x="350" y="256" text-anchor="middle" fill="#8d6e63" font-size="11">× 2 tray levels (shown in elevation)</text>
+      <!-- Air lane dimension markers -->
+      <line x1="157" y1="228" x2="173" y2="228" stroke="#e65100" stroke-width="1.5"/>
+      <text x="165" y="218" text-anchor="middle" fill="#e65100" font-size="8">15mm</text>
+      <text x="165" y="228" text-anchor="middle" fill="#e65100" font-size="8">air lane</text>
+      <line x1="543" y1="228" x2="527" y2="228" stroke="#e65100" stroke-width="1.5"/>
+      <text x="535" y="218" text-anchor="middle" fill="#e65100" font-size="8">15mm</text>
+      <text x="535" y="228" text-anchor="middle" fill="#e65100" font-size="8">air lane</text>
+      <!-- Hot air arrows into chamber from left -->
+      <line x1="160" y1="190" x2="330" y2="190" stroke="#e65100" stroke-width="2" marker-end="url(#arrowOrP)"/>
+      <line x1="160" y1="270" x2="330" y2="270" stroke="#e65100" stroke-width="2" marker-end="url(#arrowOrP)"/>
+      <!-- Hot air arrows into chamber from right -->
+      <line x1="540" y1="190" x2="370" y2="190" stroke="#e65100" stroke-width="2" marker-end="url(#arrowOrP)"/>
+      <line x1="540" y1="270" x2="370" y2="270" stroke="#e65100" stroke-width="2" marker-end="url(#arrowOrP)"/>
+      <!-- EXHAUST FAN at center top of chamber -->
+      <circle cx="350" cy="225" r="25" fill="#1b5e20" stroke="#004d40" stroke-width="2"/>
+      <text x="350" y="219" text-anchor="middle" fill="white" font-size="9" font-weight="bold">EXHAUST</text>
+      <text x="350" y="231" text-anchor="middle" fill="white" font-size="9">FAN</text>
+      <text x="350" y="243" text-anchor="middle" fill="white" font-size="8">GPIO17 ↑</text>
+      <!-- DHT22 sensors -->
+      <circle cx="430" cy="390" r="8" fill="#1b5e20"/>
+      <text x="442" y="387" fill="#1b5e20" font-size="9" font-weight="bold">DHT22-CHAMBER (GPIO16)</text>
+      <circle cx="270" cy="390" r="8" fill="#0277bd"/>
+      <text x="282" y="387" fill="#0277bd" font-size="9" font-weight="bold">DHT22-INLET (GPIO4)</text>
+      <!-- RIGHT PERFORATED DIVIDER -->
+      <rect x="543" y="37" width="7" height="376" fill="#9e9e9e" stroke="#616161" stroke-width="1"/>
+      <circle cx="547" cy="70" r="3.5" fill="#e65100"/><circle cx="547" cy="100" r="3.5" fill="#e65100"/>
+      <circle cx="547" cy="130" r="3.5" fill="#e65100"/><circle cx="547" cy="160" r="3.5" fill="#e65100"/>
+      <circle cx="547" cy="190" r="3.5" fill="#e65100"/><circle cx="547" cy="220" r="3.5" fill="#e65100"/>
+      <circle cx="547" cy="250" r="3.5" fill="#e65100"/><circle cx="547" cy="280" r="3.5" fill="#e65100"/>
+      <circle cx="547" cy="310" r="3.5" fill="#e65100"/><circle cx="547" cy="340" r="3.5" fill="#e65100"/>
+      <circle cx="547" cy="370" r="3.5" fill="#e65100"/><circle cx="547" cy="400" r="3.5" fill="#e65100"/>
+      <!-- RIGHT PLENUM background -->
+      <rect x="550" y="37" width="112" height="376" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+      <text x="606" y="80" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="bold">RIGHT</text>
+      <text x="606" y="96" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="bold">INLET</text>
+      <text x="606" y="112" text-anchor="middle" fill="#bf360c" font-size="11" font-weight="bold">PLENUM</text>
+      <text x="606" y="130" text-anchor="middle" fill="#e65100" font-size="9">150mm wide</text>
+      <text x="606" y="145" text-anchor="middle" fill="#e65100" font-size="9">SEALED TOP &amp; SIDES</text>
+      <!-- RIGHT PTC HEATER box -->
+      <rect x="568" y="285" width="76" height="50" fill="#ff6d00" rx="4"/>
+      <text x="606" y="306" text-anchor="middle" fill="white" font-size="9" font-weight="bold">PTC HEATER</text>
+      <text x="606" y="319" text-anchor="middle" fill="white" font-size="9">+ FAN (GPIO23)</text>
+      <text x="606" y="332" text-anchor="middle" fill="white" font-size="9">↓ air intake below</text>
+      <!-- Overall width dimension -->
+      <line x1="0" y1="452" x2="700" y2="452" stroke="#546e7a" stroke-width="1"/>
+      <line x1="0" y1="448" x2="0" y2="456" stroke="#546e7a" stroke-width="1"/>
+      <line x1="700" y1="448" x2="700" y2="456" stroke="#546e7a" stroke-width="1"/>
+      <rect x="280" y="446" width="140" height="12" fill="white"/>
+      <text x="350" y="456" text-anchor="middle" fill="#546e7a" font-size="9">910mm overall width</text>
+      <!-- Chamber width dimension -->
+      <line x1="157" y1="33" x2="543" y2="33" stroke="#2c6e2e" stroke-width="1"/>
+      <line x1="157" y1="29" x2="157" y2="37" stroke="#2c6e2e" stroke-width="1"/>
+      <line x1="543" y1="29" x2="543" y2="37" stroke="#2c6e2e" stroke-width="1"/>
+      <rect x="292" y="26" width="116" height="12" fill="white"/>
+      <text x="350" y="36" text-anchor="middle" fill="#2c6e2e" font-size="9">510mm drying chamber</text>
+    </svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 3: HOW IT WORKS                           -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">3. How the Dryer Works — Simple Explanation</h2>
+
+    <p>Drying food means removing moisture from it. This only happens when
+    <strong>fresh dry air</strong> continually replaces humid air.
+    If air just stays inside and recirculates, it fills with moisture and drying stops.
+    Three things work together to keep dry air flowing through the food.</p>
+
+    <h3>🔥 Heat</h3>
+    <p>Each PTC heater unit sits at the <strong>bottom floor of its plenum</strong> (the sealed
+    side column). The heater warms the air, and its own integrated fan blows that hot air
+    <strong>upward</strong> through the column. Hot air naturally wants to rise — the fan
+    and physics push in the same direction.</p>
+
+    <h3>💨 Inlet — How Hot Air Enters Each Tray</h3>
+    <p>The plenum column is separated from the drying chamber by a
+    <strong>sheet metal wall full of holes</strong> (the perforated divider).
+    Hot air rising in the column pushes through these holes into the drying chamber
+    at every tray level at the same time. With one plenum on each side, every tray
+    receives hot air from both its left edge and its right edge simultaneously.</p>
+    <p>The holes are <strong>smaller at the bottom, larger at the top</strong>.
+    This is because the PTC fan creates the highest pressure at the bottom.
+    Small holes there resist that pressure and force air to keep rising to the top trays.
+    Without this, almost all air would exit at Tray 1 and very little would reach Tray 2 at the top.</p>
+
+    <h3>💧 Outlet — How Moist Air Leaves</h3>
+    <p>As hot air flows inward from both plenums and crosses the food on each tray,
+    it picks up moisture. This warm moist air naturally rises to the
+    <strong>top of the drying chamber</strong>. The exhaust fan at the
+    <strong>top center of the roof</strong> continuously pulls it up and out
+    through the chimney — even during heater-off periods of the control cycle.</p>
+
+    <div class="info-box">
+        <strong>One-Sentence Summary</strong><br>
+        Both PTC heaters draw fresh outside air from below the dryer, heat it, push it up
+        sealed side columns → hot air enters the chamber through graduated holes at every
+        tray level from both sides simultaneously → food loses moisture into the air →
+        warm moist air rises and is pulled out continuously through the top chimney by
+        the exhaust fan.
+    </div>
+
+    <p><strong>Figure 2 — Complete Airflow Circuit (Schematic)</strong></p>
+    <svg viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:660px;display:block;margin:10px 0 20px 0;font-family:Arial,sans-serif;" class="avoid-break">
+      <defs>
+        <marker id="arrowO3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#e65100"/>
+        </marker>
+        <marker id="arrowB3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#0277bd"/>
+        </marker>
+        <marker id="arrowG3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#2e7d32"/>
+        </marker>
+      </defs>
+      <!-- Background -->
+      <rect width="680" height="430" fill="#f8f9fa" rx="6"/>
+      <!-- TITLE -->
+      <text x="340" y="24" text-anchor="middle" fill="#1a4a1c" font-size="12" font-weight="bold">AIRFLOW CIRCUIT — Once-Through, Non-Recirculating</text>
+
+      <!-- ── STEP 1: OUTSIDE AIR (top-left and top-right) ── -->
+      <rect x="15" y="45" width="130" height="50" rx="6" fill="#e3f2fd" stroke="#0277bd" stroke-width="2"/>
+      <text x="80" y="67" text-anchor="middle" fill="#01579b" font-size="10" font-weight="bold">OUTSIDE AIR</text>
+      <text x="80" y="82" text-anchor="middle" fill="#0277bd" font-size="9">Fresh &amp; Dry</text>
+      <rect x="535" y="45" width="130" height="50" rx="6" fill="#e3f2fd" stroke="#0277bd" stroke-width="2"/>
+      <text x="600" y="67" text-anchor="middle" fill="#01579b" font-size="10" font-weight="bold">OUTSIDE AIR</text>
+      <text x="600" y="82" text-anchor="middle" fill="#0277bd" font-size="9">Fresh &amp; Dry</text>
+
+      <!-- Arrows: outside air → PTC heaters -->
+      <line x1="80" y1="95" x2="80" y2="145" stroke="#0277bd" stroke-width="2" marker-end="url(#arrowB3)"/>
+      <line x1="600" y1="95" x2="600" y2="145" stroke="#0277bd" stroke-width="2" marker-end="url(#arrowB3)"/>
+
+      <!-- ── STEP 2: PTC HEATERS (left and right) ── -->
+      <rect x="15" y="148" width="130" height="60" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+      <text x="80" y="170" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">LEFT PTC</text>
+      <text x="80" y="184" text-anchor="middle" fill="#e65100" font-size="9">Heater + Fan</text>
+      <text x="80" y="198" text-anchor="middle" fill="#e65100" font-size="9">GPIO23 relay</text>
+      <rect x="535" y="148" width="130" height="60" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+      <text x="600" y="170" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">RIGHT PTC</text>
+      <text x="600" y="184" text-anchor="middle" fill="#e65100" font-size="9">Heater + Fan</text>
+      <text x="600" y="198" text-anchor="middle" fill="#e65100" font-size="9">GPIO23 relay</text>
+
+      <!-- Arrows: PTC heaters → left/right plenum columns -->
+      <line x1="80" y1="208" x2="80" y2="252" stroke="#ff6d00" stroke-width="2" marker-end="url(#arrowO3)"/>
+      <line x1="600" y1="208" x2="600" y2="252" stroke="#ff6d00" stroke-width="2" marker-end="url(#arrowO3)"/>
+
+      <!-- ── STEP 3: SEALED PLENUM COLUMNS ── -->
+      <rect x="15" y="255" width="130" height="55" rx="6" fill="#ffccbc" stroke="#e64a19" stroke-width="2"/>
+      <text x="80" y="276" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">LEFT PLENUM</text>
+      <text x="80" y="290" text-anchor="middle" fill="#e65100" font-size="9">Sealed column</text>
+      <text x="80" y="303" text-anchor="middle" fill="#e65100" font-size="9">Hot air rises ↑</text>
+      <rect x="535" y="255" width="130" height="55" rx="6" fill="#ffccbc" stroke="#e64a19" stroke-width="2"/>
+      <text x="600" y="276" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">RIGHT PLENUM</text>
+      <text x="600" y="290" text-anchor="middle" fill="#e65100" font-size="9">Sealed column</text>
+      <text x="600" y="303" text-anchor="middle" fill="#e65100" font-size="9">Hot air rises ↑</text>
+
+      <!-- Arrows: plenums → drying chamber (meeting in center) -->
+      <line x1="145" y1="282" x2="248" y2="282" stroke="#ff6d00" stroke-width="2" marker-end="url(#arrowO3)"/>
+      <line x1="535" y1="282" x2="432" y2="282" stroke="#ff6d00" stroke-width="2" marker-end="url(#arrowO3)"/>
+      <!-- Small hole labels -->
+      <text x="196" y="276" text-anchor="middle" fill="#e65100" font-size="8">perforated</text>
+      <text x="196" y="287" text-anchor="middle" fill="#e65100" font-size="8">divider holes</text>
+      <text x="484" y="276" text-anchor="middle" fill="#e65100" font-size="8">perforated</text>
+      <text x="484" y="287" text-anchor="middle" fill="#e65100" font-size="8">divider holes</text>
+
+      <!-- ── STEP 4: DRYING CHAMBER (center) ── -->
+      <rect x="250" y="220" width="180" height="130" rx="8" fill="#e8f5e9" stroke="#2c6e2e" stroke-width="2.5"/>
+      <text x="340" y="248" text-anchor="middle" fill="#1a4a1c" font-size="11" font-weight="bold">DRYING</text>
+      <text x="340" y="263" text-anchor="middle" fill="#1a4a1c" font-size="11" font-weight="bold">CHAMBER</text>
+      <!-- Tray 2 -->
+      <rect x="263" y="278" width="154" height="7" fill="#5d4037" rx="2"/>
+      <text x="340" y="296" text-anchor="middle" fill="#4e342e" font-size="9">TRAY 2 (440mm)</text>
+      <!-- Tray 1 -->
+      <rect x="263" y="310" width="154" height="7" fill="#5d4037" rx="2"/>
+      <text x="340" y="328" text-anchor="middle" fill="#4e342e" font-size="9">TRAY 1 (220mm)</text>
+      <text x="340" y="343" text-anchor="middle" fill="#2e7d32" font-size="9">Food dehydrates here</text>
+
+      <!-- Arrow: chamber → exhaust fan (upward) -->
+      <line x1="340" y1="220" x2="340" y2="168" stroke="#0288d1" stroke-width="2.5" marker-end="url(#arrowB3)"/>
+      <text x="355" y="200" fill="#0288d1" font-size="8">moist</text>
+      <text x="355" y="211" fill="#0288d1" font-size="8">air rises</text>
+
+      <!-- ── STEP 5: EXHAUST FAN ── -->
+      <rect x="265" y="100" width="150" height="60" rx="8" fill="#e8f5e9" stroke="#2c6e2e" stroke-width="2.5"/>
+      <text x="340" y="122" text-anchor="middle" fill="#1a4a1c" font-size="10" font-weight="bold">EXHAUST FAN</text>
+      <text x="340" y="137" text-anchor="middle" fill="#2e7d32" font-size="9">Top center roof</text>
+      <text x="340" y="152" text-anchor="middle" fill="#2e7d32" font-size="9">GPIO17 · runs full cycle</text>
+
+      <!-- Arrow: exhaust fan → outside (up/out) -->
+      <line x1="340" y1="100" x2="340" y2="58" stroke="#0288d1" stroke-width="2.5" marker-end="url(#arrowB3)"/>
+
+      <!-- ── STEP 6: MOIST AIR OUTSIDE ── -->
+      <rect x="265" y="38" width="150" height="50" rx="6" fill="#e1f5fe" stroke="#0288d1" stroke-width="2"/>
+      <text x="340" y="58" text-anchor="middle" fill="#01579b" font-size="10" font-weight="bold">MOIST AIR</text>
+      <text x="340" y="73" text-anchor="middle" fill="#0277bd" font-size="9">Exits via Chimney (123mm)</text>
+      <text x="340" y="85" text-anchor="middle" fill="#0277bd" font-size="9">→ outside the building</text>
+
+      <!-- LABELS on arrows -->
+      <text x="80" y="125" text-anchor="middle" fill="#0277bd" font-size="8">enters from</text>
+      <text x="80" y="136" text-anchor="middle" fill="#0277bd" font-size="8">below (legs)</text>
+      <text x="600" y="125" text-anchor="middle" fill="#0277bd" font-size="8">enters from</text>
+      <text x="600" y="136" text-anchor="middle" fill="#0277bd" font-size="8">below (legs)</text>
+
+      <!-- ONCE-THROUGH note at bottom -->
+      <text x="340" y="408" text-anchor="middle" fill="#555" font-size="9" font-style="italic">Air travels in ONE direction only — no recirculation. Moisture is expelled with every cycle of the fan.</text>
+
+      <!-- COLOR LEGEND -->
+      <rect x="480" y="360" width="190" height="55" fill="white" stroke="#ccc" stroke-width="1" rx="3"/>
+      <rect x="490" y="373" width="14" height="10" fill="#e3f2fd" stroke="#0277bd" stroke-width="1"/>
+      <text x="510" y="382" fill="#01579b" font-size="9">Fresh inlet / moist exhaust air</text>
+      <rect x="490" y="392" width="14" height="10" fill="#fff3e0" stroke="#e65100" stroke-width="1"/>
+      <text x="510" y="401" fill="#e65100" font-size="9">Hot air (PTC heater output)</text>
+      <rect x="490" y="407" width="14" height="10" fill="#e8f5e9" stroke="#2c6e2e" stroke-width="1"/>
+      <text x="510" y="416" fill="#2c6e2e" font-size="9">Drying chamber / exhaust fan</text>
+    </svg>
+
+    <pre>
+FULL AIR JOURNEY
+
+OUTSIDE AMBIENT AIR (fresh, dry)
+      ↓                          ↓
+      ↓  enters from below       ↓  enters from below
+      ↓  (left plenum floor)     ↓  (right plenum floor)
+      │                          │
+ ┌────┴────┐                ┌────┴────┐
+ │LEFT PTC │                │RIGHT PTC│
+ │heats air│                │heats air│
+ └────┬────┘                └────┬────┘
+      │ ↑ hot air rises          │ ↑ hot air rises
+      │                          │
+ LEFT PLENUM                RIGHT PLENUM
+ (sealed column)            (sealed column)
+      │                          │
+      │→→→ TRAY 2 ←←←   food loses moisture here
+      │→→→ TRAY 1 ←←←←←←←←←←←←←│
+                  ↑  ↑  ↑
+             moist air rises
+                  ↑  ↑  ↑
+            ┌─────────────┐
+            │ EXHAUST FAN │  GPIO17 relay — runs all cycle
+            └──────┬──────┘
+                   │ ↑
+              CHIMNEY (123mm)
+                   │ ↑
+          MOIST AIR EXITS OUTSIDE
+    </pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 4: DUAL PLENUM DESIGN                     -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">4. Dual Inlet Plenum Design</h2>
+
+    <p>Both the left and right plenums are <strong>inlet plenums</strong> — both provide
+    hot air into the drying chamber. This is superior to a single-side design because:</p>
+    <ul>
+        <li>Air enters every tray from both sides simultaneously — no edge of the tray is neglected</li>
+        <li>Drying is symmetric — trays do not need to be rotated as often</li>
+        <li>Heat is distributed evenly across the full 480 mm tray width</li>
+        <li>The two airstreams meet in the centre and rise cleanly to the exhaust</li>
+    </ul>
+
+    <pre>
+FRONT SECTION VIEW — Dual Inlet, Top Center Exhaust
+
+                  ┌──────────────────────┐
+                  │     EXHAUST FAN      │  ← GPIO17 (your outlet fan)
+                  │    (top center roof) │
+                  └──────────┬───────────┘
+                             │ ↑ ↑ ↑  moist air exits through chimney
+    ─────────────────────────┴──────────────────────────────────────
+    │                        ↑ ↑ ↑                                 │
+    │ ░░░░░│                                       │░░░░░ │         │
+    │ ░    │           220mm headroom              │    ░ │         │
+    │ ░    │  →→→→→ TRAY 2 (480mm wide) ←←←←←    │    ░ │  760mm  │
+    │ ░    │         ⊕ DHT22-CHM (440mm)           │    ░ │  HEIGHT │
+    │ ░    │           220mm tray gap              │    ░ │         │
+    │ ░    │  →→→→→ TRAY 1              ←←←←←    │    ░ │         │
+    │ ░    │         ⊕ DHT22-INL (~80mm)           │    ░ │         │
+    │ ░░░░░│                                       │░░░░░ │         │
+    │      │   ─ ─ ─ HEATER BAY 100mm ─ ─ ─       │      │         │
+    │[PTC] │                                       │[PTC] │         │
+    │[↑↑↑] │                                       │[↑↑↑] │         │
+    └──────┴───────────────────────────────────────┴──────┘         │
+     LEFT                510mm CHAMBER                RIGHT
+     150mm                                            150mm
+    </pre>
+
+    <h3>Plenum Must Be Sealed at the Top</h3>
+    <p>Each plenum is a sealed vertical column. The top is
+    <strong>completely closed with a solid panel</strong>.
+    If the top is left open, all the hot air from the PTC fan will escape straight
+    upward out of the plenum without entering the chamber through the holes.
+    The only path out of the plenum is through the perforated divider holes into the
+    drying chamber.</p>
+
+    <pre>
+SINGLE PLENUM — Cross-Section (side view)
+
+  ┌────────────────────────────┐
+  │   SEALED TOP  (solid cap)  │  ← no opening — completely closed
+  │                            │
+  │   hot air rises  ↑ ↑ ↑    │
+  │                            │
+  │   →→ holes → into chamber  │  ← perforated divider wall
+  │   →→ holes → into chamber  │     (only exit for air inside plenum)
+  │   →→ holes → into chamber  │
+  │                            │
+  │   →→ holes → into chamber  │
+  │                            │
+  │   OPEN FLOOR (PTC sits in) │  ← PTC heater mounted in floor hole
+  └────────────────────────────┘
+              ↓
+     FRESH AIR ENTERS FROM BELOW
+    </pre>
+
+    <h3>Exhaust is Completely Separate from Both Plenums</h3>
+    <p>The exhaust fan draws moist air from the <strong>drying chamber</strong> —
+    not from inside either plenum. If it drew from the plenum, hot air would
+    short-circuit directly from the PTC heater to the exhaust without touching any food.</p>
+
+    <p><strong>Figure 3 — Front Cross-Section View (Elevation)</strong></p>
+    <svg viewBox="0 0 720 840" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:10px 0 20px 0;font-family:Arial,sans-serif;" class="avoid-break">
+      <defs>
+        <marker id="arrowOr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#e65100"/>
+        </marker>
+        <marker id="arrowBl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#0277bd"/>
+        </marker>
+        <marker id="arrowLB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L10 5 L0 10z" fill="#29b6f6"/>
+        </marker>
+      </defs>
+      <!-- CHIMNEY -->
+      <rect x="322" y="42" width="66" height="95" fill="#607d8b" rx="3"/>
+      <text x="355" y="82" text-anchor="middle" fill="white" font-size="10" font-weight="bold">CHIMNEY</text>
+      <text x="355" y="96" text-anchor="middle" fill="white" font-size="9">123mm</text>
+      <!-- Exhaust fan (circle at center-top) -->
+      <circle cx="355" cy="148" r="24" fill="#1b5e20" stroke="#004d40" stroke-width="2"/>
+      <text x="355" y="144" text-anchor="middle" fill="white" font-size="9" font-weight="bold">EXHAUST</text>
+      <text x="355" y="156" text-anchor="middle" fill="white" font-size="9">FAN GPIO17</text>
+      <!-- ROOF PANEL -->
+      <rect x="8" y="135" width="704" height="14" fill="#455a64" rx="2"/>
+      <text x="355" y="131" text-anchor="middle" fill="#455a64" font-size="9">ROOF PANEL</text>
+      <!-- LEFT OUTER WALL -->
+      <rect x="8" y="149" width="38" height="573" fill="#90a4ae"/>
+      <text x="27" y="436" text-anchor="middle" fill="white" font-size="9" transform="rotate(-90,27,436)">LEFT OUTER WALL 50mm</text>
+      <!-- LEFT PLENUM -->
+      <rect x="46" y="149" width="115" height="573" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+      <text x="103" y="195" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">LEFT INLET</text>
+      <text x="103" y="210" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">PLENUM</text>
+      <text x="103" y="224" text-anchor="middle" fill="#e65100" font-size="9">150mm · SEALED</text>
+      <!-- Sealed top indicator for left plenum -->
+      <rect x="46" y="149" width="115" height="10" fill="#e65100" opacity="0.4"/>
+      <text x="103" y="160" text-anchor="middle" fill="#7f0000" font-size="8">SEALED TOP</text>
+      <!-- LEFT PERFORATED DIVIDER -->
+      <rect x="157" y="149" width="8" height="573" fill="#9e9e9e" stroke="#757575" stroke-width="1"/>
+      <!-- Zone 1 holes (lower — small, 0-330mm from floor → y=722 to y=473) -->
+      <circle cx="161" cy="490" r="3" fill="#e65100"/><circle cx="161" cy="520" r="3" fill="#e65100"/>
+      <circle cx="161" cy="550" r="3" fill="#e65100"/><circle cx="161" cy="580" r="3" fill="#e65100"/>
+      <circle cx="161" cy="610" r="3" fill="#e65100"/><circle cx="161" cy="640" r="3" fill="#e65100"/>
+      <circle cx="161" cy="670" r="3" fill="#e65100"/><circle cx="161" cy="700" r="3" fill="#e65100"/>
+      <!-- Zone 2 holes (upper — large, 330-660mm from floor → y=473 to y=227) -->
+      <circle cx="161" cy="460" r="5.5" fill="#e65100"/><circle cx="161" cy="420" r="5.5" fill="#e65100"/>
+      <circle cx="161" cy="380" r="5.5" fill="#e65100"/><circle cx="161" cy="340" r="5.5" fill="#e65100"/>
+      <circle cx="161" cy="300" r="5.5" fill="#e65100"/><circle cx="161" cy="260" r="5.5" fill="#e65100"/>
+      <circle cx="161" cy="220" r="5.5" fill="#e65100"/><circle cx="161" cy="183" r="5.5" fill="#e65100"/>
+      <!-- Zone boundary marker on left divider (330mm from floor → y=722-247=475) -->
+      <line x1="145" y1="475" x2="165" y2="475" stroke="#7b1fa2" stroke-width="2" stroke-dasharray="3,2"/>
+      <text x="142" y="472" text-anchor="end" fill="#7b1fa2" font-size="8">Zone</text>
+      <text x="142" y="483" text-anchor="end" fill="#7b1fa2" font-size="8">boundary</text>
+      <text x="142" y="494" text-anchor="end" fill="#7b1fa2" font-size="8">330mm</text>
+      <!-- CHAMBER -->
+      <rect x="165" y="149" width="380" height="573" fill="#e8f5e9" stroke="#2c6e2e" stroke-width="1.5"/>
+      <!-- Tray 2 (440mm from floor → y = 722 - 330 = 392) -->
+      <rect x="180" y="390" width="350" height="9" fill="#5d4037" rx="2"/>
+      <line x1="180" y1="393" x2="530" y2="393" stroke="#8d6e63" stroke-width="1" stroke-dasharray="6,3"/>
+      <text x="161" y="388" text-anchor="end" fill="#4e342e" font-size="9" font-weight="bold">TRAY 2</text>
+      <text x="161" y="400" text-anchor="end" fill="#8d6e63" font-size="8">440mm</text>
+      <!-- Tray 1 (220mm from floor → y = 722 - 165 = 557) -->
+      <rect x="180" y="555" width="350" height="9" fill="#5d4037" rx="2"/>
+      <line x1="180" y1="558" x2="530" y2="558" stroke="#8d6e63" stroke-width="1" stroke-dasharray="6,3"/>
+      <text x="161" y="553" text-anchor="end" fill="#4e342e" font-size="9" font-weight="bold">TRAY 1</text>
+      <text x="161" y="565" text-anchor="end" fill="#8d6e63" font-size="8">220mm</text>
+      <!-- Heater bay dashed line (100mm from floor → y = 722-75 = 647) -->
+      <line x1="165" y1="647" x2="545" y2="647" stroke="#e65100" stroke-width="1" stroke-dasharray="6,3"/>
+      <text x="355" y="643" text-anchor="middle" fill="#e65100" font-size="8">─ ─ HEATER BAY 100mm ─ ─</text>
+      <!-- DHT22 CHAMBER (~440mm from floor — near tray 2) -->
+      <circle cx="355" cy="410" r="7" fill="#1b5e20" stroke="#004d40" stroke-width="1.5"/>
+      <text x="367" y="407" fill="#1b5e20" font-size="8" font-weight="bold">DHT22-CHAMBER (GPIO16)</text>
+      <text x="367" y="418" fill="#1b5e20" font-size="8">at Tray 2 height · 440mm</text>
+      <!-- DHT22 INLET (~80mm from floor → y=722-60=662) -->
+      <circle cx="355" cy="662" r="7" fill="#0277bd" stroke="#01579b" stroke-width="1.5"/>
+      <text x="367" y="659" fill="#0277bd" font-size="8" font-weight="bold">DHT22-INLET (GPIO4)</text>
+      <text x="367" y="670" fill="#0277bd" font-size="8">80mm from floor</text>
+      <!-- HOT AIR RISING in left plenum (arrows up) -->
+      <line x1="93" y1="660" x2="93" y2="290" stroke="#ff6d00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowOr)"/>
+      <line x1="113" y1="660" x2="113" y2="200" stroke="#ff6d00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowOr)"/>
+      <!-- HOT AIR entering chamber from LEFT (through holes) -->
+      <line x1="170" y1="430" x2="260" y2="430" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <line x1="170" y1="480" x2="260" y2="480" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <line x1="170" y1="590" x2="260" y2="590" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <line x1="170" y1="625" x2="260" y2="625" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <!-- RIGHT PERFORATED DIVIDER -->
+      <rect x="545" y="149" width="8" height="573" fill="#9e9e9e" stroke="#757575" stroke-width="1"/>
+      <!-- Zone 1 holes right -->
+      <circle cx="549" cy="490" r="3" fill="#e65100"/><circle cx="549" cy="520" r="3" fill="#e65100"/>
+      <circle cx="549" cy="550" r="3" fill="#e65100"/><circle cx="549" cy="580" r="3" fill="#e65100"/>
+      <circle cx="549" cy="610" r="3" fill="#e65100"/><circle cx="549" cy="640" r="3" fill="#e65100"/>
+      <circle cx="549" cy="670" r="3" fill="#e65100"/><circle cx="549" cy="700" r="3" fill="#e65100"/>
+      <!-- Zone 2 holes right -->
+      <circle cx="549" cy="460" r="5.5" fill="#e65100"/><circle cx="549" cy="420" r="5.5" fill="#e65100"/>
+      <circle cx="549" cy="380" r="5.5" fill="#e65100"/><circle cx="549" cy="340" r="5.5" fill="#e65100"/>
+      <circle cx="549" cy="300" r="5.5" fill="#e65100"/><circle cx="549" cy="260" r="5.5" fill="#e65100"/>
+      <circle cx="549" cy="220" r="5.5" fill="#e65100"/><circle cx="549" cy="183" r="5.5" fill="#e65100"/>
+      <!-- Zone boundary marker on right divider -->
+      <line x1="545" y1="475" x2="565" y2="475" stroke="#7b1fa2" stroke-width="2" stroke-dasharray="3,2"/>
+      <!-- RIGHT PLENUM -->
+      <rect x="553" y="149" width="115" height="573" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+      <rect x="553" y="149" width="115" height="10" fill="#e65100" opacity="0.4"/>
+      <text x="610" y="160" text-anchor="middle" fill="#7f0000" font-size="8">SEALED TOP</text>
+      <text x="610" y="195" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">RIGHT INLET</text>
+      <text x="610" y="210" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">PLENUM</text>
+      <text x="610" y="224" text-anchor="middle" fill="#e65100" font-size="9">150mm · SEALED</text>
+      <!-- HOT AIR RISING in right plenum -->
+      <line x1="617" y1="660" x2="617" y2="290" stroke="#ff6d00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowOr)"/>
+      <line x1="597" y1="660" x2="597" y2="200" stroke="#ff6d00" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowOr)"/>
+      <!-- HOT AIR entering chamber from RIGHT -->
+      <line x1="540" y1="430" x2="450" y2="430" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <line x1="540" y1="480" x2="450" y2="480" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <line x1="540" y1="590" x2="450" y2="590" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <line x1="540" y1="625" x2="450" y2="625" stroke="#ff6d00" stroke-width="1.5" marker-end="url(#arrowOr)"/>
+      <!-- RIGHT OUTER WALL -->
+      <rect x="668" y="149" width="38" height="573" fill="#90a4ae"/>
+      <text x="687" y="436" text-anchor="middle" fill="white" font-size="9" transform="rotate(90,687,436)">RIGHT OUTER WALL 50mm</text>
+      <!-- FLOOR PANEL -->
+      <rect x="8" y="722" width="704" height="14" fill="#455a64" rx="2"/>
+      <!-- LEFT PTC HEATER -->
+      <rect x="62" y="665" width="82" height="57" fill="#ff6d00" rx="5" stroke="#bf360c" stroke-width="2"/>
+      <text x="103" y="686" text-anchor="middle" fill="white" font-size="9" font-weight="bold">PTC HEATER</text>
+      <text x="103" y="699" text-anchor="middle" fill="white" font-size="9">+ FAN GPIO23</text>
+      <text x="103" y="712" text-anchor="middle" fill="white" font-size="9">↓ intake faces down</text>
+      <!-- RIGHT PTC HEATER -->
+      <rect x="566" y="665" width="82" height="57" fill="#ff6d00" rx="5" stroke="#bf360c" stroke-width="2"/>
+      <text x="607" y="686" text-anchor="middle" fill="white" font-size="9" font-weight="bold">PTC HEATER</text>
+      <text x="607" y="699" text-anchor="middle" fill="white" font-size="9">+ FAN GPIO23</text>
+      <text x="607" y="712" text-anchor="middle" fill="white" font-size="9">↓ intake faces down</text>
+      <!-- LEGS -->
+      <rect x="70" y="736" width="16" height="86" fill="#607d8b" rx="2"/>
+      <rect x="648" y="736" width="16" height="86" fill="#607d8b" rx="2"/>
+      <text x="355" y="770" text-anchor="middle" fill="#455a64" font-size="9">150mm legs (min 100mm)</text>
+      <!-- MOIST AIR rising in chamber -->
+      <line x1="315" y1="540" x2="315" y2="172" stroke="#0288d1" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrowBl)"/>
+      <line x1="355" y1="540" x2="355" y2="172" stroke="#0288d1" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrowBl)"/>
+      <line x1="395" y1="540" x2="395" y2="172" stroke="#0288d1" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrowBl)"/>
+      <!-- Moist air up chimney -->
+      <line x1="355" y1="126" x2="355" y2="48" stroke="#0288d1" stroke-width="2" marker-end="url(#arrowBl)"/>
+      <!-- FRESH AIR arrows from below (upward) -->
+      <line x1="103" y1="820" x2="103" y2="737" stroke="#29b6f6" stroke-width="2.5" marker-end="url(#arrowLB)"/>
+      <line x1="607" y1="820" x2="607" y2="737" stroke="#29b6f6" stroke-width="2.5" marker-end="url(#arrowLB)"/>
+      <text x="355" y="835" text-anchor="middle" fill="#0277bd" font-size="9" font-weight="bold">FRESH AMBIENT AIR FROM BELOW THE DRYER</text>
+      <!-- DIMENSION — overall height -->
+      <line x1="716" y1="135" x2="716" y2="722" stroke="#546e7a" stroke-width="1"/>
+      <line x1="712" y1="135" x2="720" y2="135" stroke="#546e7a" stroke-width="1"/>
+      <line x1="712" y1="722" x2="720" y2="722" stroke="#546e7a" stroke-width="1"/>
+      <text x="718" y="432" text-anchor="start" fill="#546e7a" font-size="9" transform="rotate(90,718,432)">760mm overall height</text>
+      <!-- LEGEND -->
+      <rect x="10" y="755" width="180" height="68" fill="white" stroke="#ccc" stroke-width="1" rx="3"/>
+      <text x="100" y="770" text-anchor="middle" fill="#333" font-size="9" font-weight="bold">LEGEND</text>
+      <line x1="18" y1="782" x2="36" y2="782" stroke="#ff6d00" stroke-width="2" stroke-dasharray="5,3"/>
+      <text x="42" y="786" fill="#e65100" font-size="9">Hot air (PTC heater output)</text>
+      <line x1="18" y1="799" x2="36" y2="799" stroke="#0288d1" stroke-width="2" stroke-dasharray="4,3"/>
+      <text x="42" y="803" fill="#0277bd" font-size="9">Moist air (rising to exhaust)</text>
+      <line x1="18" y1="816" x2="36" y2="816" stroke="#29b6f6" stroke-width="2.5"/>
+      <text x="42" y="820" fill="#0288d1" font-size="9">Fresh outside air (inlet)</text>
+    </svg>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 5: HOLE SIZING                            -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">5. Plenum Hole Sizing &amp; Grid Spacing</h2>
+
+    <h3>What Grid Spacing Means</h3>
+    <p>Grid spacing is the <strong>centre-to-centre distance between holes</strong> on the
+    perforated sheet metal divider. It is not the gap between the tray and the wall.
+    On a 20 mm grid with 10 mm diameter holes, there is exactly 10 mm of solid metal
+    between the edge of one hole and the edge of the next.</p>
+
+    <pre>
+PERFORATED SHEET — Hole Grid Pattern (viewed flat onto the wall)
+
+   ←────── 20mm grid spacing (centre to centre) ──────→
+
+   ●            ●            ●            ●     ← row of holes
+
+   ↕ 20mm
+   ↕ grid spacing
+
+   ●            ●            ●            ●
+
+   ● = drilled hole  (e.g. 10mm diameter)
+
+   Solid metal between hole edges = 20mm − 10mm = 10mm
+    </pre>
+
+    <h3>Why Holes Get Larger Going Upward</h3>
+    <p>The PTC fan pushes air upward from the bottom of the plenum.
+    The pressure is <strong>highest at the bottom</strong> (near the fan) and
+    <strong>drops as air rises</strong>. Without any size variation, almost all air
+    would exit at Tray 1, leaving Tray 2 with very little airflow.</p>
+
+    <ul>
+        <li><strong>Small holes at the bottom</strong> — resist the high pressure,
+        force air to continue rising rather than all exiting at the lowest level.</li>
+        <li><strong>Large holes at the top</strong> — allow the lower-pressure air
+        that has made it to the top to exit easily into the upper tray levels.</li>
+    </ul>
+
+    <h3>Hole Sizing Table — Both Plenum Dividers (Left and Right Identical)</h3>
+    <table>
+        <thead>
+            <tr><th>Tray Level</th><th>Zone (on 660mm divider height)</th><th>Hole Diameter</th><th>Grid Spacing</th><th>Open Area %</th></tr>
+        </thead>
+        <tr><td>Tray 2 (top — 440mm from floor)</td><td>Zone 2 — Large (330–660mm height on divider)</td><td>14 mm</td><td>18 mm grid</td><td>~48%</td></tr>
+        <tr><td>Tray 1 (bottom — 220mm from floor)</td><td>Zone 1 — Small (0–330mm height on divider)</td><td>8 mm</td><td>20 mm grid</td><td>~13%</td></tr>
+    </table>
+
+    <div class="warning-box">
+        <strong>Important — Zone Means Height Section, Not Just Tray Line</strong><br>
+        Each zone covers half the divider height — 330 mm each. Zone 1 runs from 0 mm to 330 mm
+        (floor to mid-divider), serving Tray 1. Zone 2 runs from 330 mm to 660 mm (mid-divider
+        to top of plenum), serving Tray 2. The zone boundary falls at the midpoint between the
+        two trays (midway between 220 mm and 440 mm from floor).
+        The hole grid runs continuously across the entire sheet — only the hole
+        size changes at zone boundaries. The holes do not need to aim exactly at the
+        tray height; any hole within the zone will feed that tray's airspace correctly.
+        Deburr all holes on both sides — no sharp metal edges near food.
+    </div>
+
+    <pre>
+DIVIDER WALL ZONES — Side View (660mm total height)
+
+  660mm ┐
+        │  ZONE 2 — Large holes (14mm Ø, 18mm grid)  ← serves Tray 2 (440mm)
+        │  upper 330mm of divider
+        │
+  330mm ┤─────────────────────────────────  ← ZONE BOUNDARY (midpoint)
+        │  ZONE 1 — Small holes (8mm Ø, 20mm grid)   ← serves Tray 1 (220mm)
+        │  lower 330mm of divider
+        │
+    0mm ┘  (PTC heater below this line — heater bay)
+    </pre>
+
+    <h3>Tray-to-Divider Air Lane (20–30 mm)</h3>
+    <p>Each tray must leave a <strong>15–20 mm gap</strong> between its edge and the
+    perforated divider wall on both left and right sides. This gap (the air lane) allows
+    the air to spread evenly along the divider face before entering through the holes,
+    rather than all entering at one point. This is separate from grid spacing.</p>
+
+    <pre>
+PLAN VIEW — Tray Edge, Air Lane, and Divider Wall
+
+  LEFT                                                           RIGHT
+  DIVIDER                                                       DIVIDER
+    │░░░░░│                                               │░░░░░│
+    │░    │←─15mm──→╔══════════════════════╗←──15mm─→│    ░│
+    │░    │  AIR     ║  TRAY  (480mm wide)  ║   AIR    │    ░│
+    │░    │  LANE    ╚══════════════════════╝   LANE   │    ░│
+    │░░░░░│                                               │░░░░░│
+
+  Air enters the chamber through holes and fills the airspace
+  between divider and tray edge before flowing across the food.
+    </pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 6: PTC HEATER POSITION                    -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">6. PTC Heater Positioning &amp; Fresh Air Intake</h2>
+
+    <h3>The PTC Fan Must Draw Air from OUTSIDE the Dryer</h3>
+    <p>The PTC heater unit contains a heating element and an integrated fan.
+    This fan must draw <strong>fresh ambient air from outside the dryer</strong>.
+    If it draws air that is already inside the dryer, that air quickly becomes
+    saturated with moisture and drying stops entirely.</p>
+
+    <table>
+        <thead>
+            <tr><th>Recirculating Inside Air ✗ WRONG</th><th>Fresh Outside Air ✓ CORRECT</th></tr>
+        </thead>
+        <tr><td>Air gets hotter but also more humid</td><td>Fresh dry air enters continuously</td></tr>
+        <tr><td>Humidity builds up, becomes saturated</td><td>Humidity is continuously expelled</td></tr>
+        <tr><td>Drying slows then stops completely</td><td>Drying continues until the batch is done</td></tr>
+    </table>
+
+    <h3>Best Mounting Position: Floor Panel, Fan Intake Facing Downward</h3>
+    <p>Mount each PTC unit in a hole cut into the <strong>floor panel of its plenum</strong>,
+    with the fan intake (the side that draws air in) facing <strong>downward</strong> toward
+    the ground. The hot air output side faces <strong>upward</strong> into the plenum column.
+    The dryer must stand on legs to create the clearance space below.</p>
+
+    <pre>
+SIDE VIEW — PTC Intake from Below the Dryer
+
+                         DRYER HOUSING
+  ┌────────────────────────────────────────────────────────┐
+  │     LEFT PLENUM                   RIGHT PLENUM         │
+  │     (sealed column, 150mm wide)   (sealed column)      │
+  │          │  ↑ hot air rises            ↑ hot air  │    │
+  │     ┌────┴────┐                   ┌────┴────┐          │
+  │     │ LEFT   │                   │ RIGHT  │           │
+  │     │  PTC   │                   │  PTC   │           │
+  │     │HEATER  │                   │HEATER  │           │
+  │     │+ FAN   │                   │+ FAN   │           │
+  │     └────┬────┘                   └────┬────┘           │
+  │          │   FLOOR PANEL              │                │
+  └──────────┼────────────────────────────┼────────────────┘
+             ↓ AIR INTAKE                 ↓ AIR INTAKE
+             ↓                            ↓
+  ═══════════╪════════════════════════════╪══════════════════
+  LEG ───────┘                            └─────── LEG
+  (minimum 100mm, recommended 150mm)
+
+  ↑ ↑ ↑ ↑ FRESH AMBIENT AIR FLOWS FREELY UNDER THE DRYER ↑ ↑ ↑ ↑
+    </pre>
+
+    <div class="warning-box">
+        <strong>The Dryer Must Stand on Legs</strong><br>
+        If the dryer sits flat on the ground, the PTC fan intakes are blocked and
+        no fresh air can enter. Minimum 100 mm leg height, 150 mm recommended.
+        Fit rubber levelling pads or adjustable feet — the dryer must be level for
+        even airflow across all trays.
+    </div>
+
+    <h3>Intake Protection — Mesh Screen</h3>
+    <p>Fit a <strong>1 mm stainless steel mesh screen</strong> over each PTC intake
+    opening in the floor panel. This blocks insects, debris, and dust from entering
+    the plenum and contaminating the food or the heating element.
+    Make the screen removable so it can be cleaned every few drying cycles —
+    grease and fine particles accumulate over time.</p>
+
+    <h3>PTC Heater Specification</h3>
+    <table>
+        <thead><tr><th>Specification</th><th>Recommended Value</th></tr></thead>
+        <tr><td>Type</td><td>87.5 × 60 mm PTC Fan Heater Module (CE certified)</td></tr>
+        <tr><td>Voltage</td><td>12V DC</td></tr>
+        <tr><td>Power per unit</td><td>100W (200W total for both plenums)</td></tr>
+        <tr><td>Wiring — both units</td><td>Connected in parallel to the same relay output (GPIO23)</td></tr>
+        <tr><td>Relay current rating required</td><td>Minimum 20A at 12V  (2 × 100W ÷ 12V ≈ 16.7A combined)</td></tr>
+        <tr><td>Cable to relay</td><td>Minimum 2.5 mm² silicone-insulated wire (heat-resistant)</td></tr>
+        <tr><td>Mounting</td><td>M4 stainless bolts through PTC mounting holes + high-temp silicone gasket</td></tr>
+    </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 7: EXHAUST FAN                            -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">7. Exhaust Fan Positioning (Top Center Roof)</h2>
+
+    <p>With both left and right plenums pushing hot air inward simultaneously, the two
+    airstreams meet in the <strong>centre of the drying chamber</strong>. Warm moist air
+    always rises, so it collects at the <strong>top of the chamber</strong>.
+    The exhaust fan must therefore be mounted at the
+    <strong>top center of the roof panel</strong>.</p>
+
+    <h3>Exact Position in the Roof</h3>
+    <table>
+        <thead><tr><th>Axis</th><th>Position</th></tr></thead>
+        <tr><td>Left-to-right</td><td>Center of roof = <strong>455 mm</strong> from left outer wall = 455 mm from right outer wall</td></tr>
+        <tr><td>Front-to-back</td><td>Center of roof depth = 290 mm from front or rear wall</td></tr>
+        <tr><td>Height / mounting</td><td>Flush into the roof panel; 123 mm chimney duct extends above</td></tr>
+    </table>
+
+    <pre>
+ROOF VIEW (looking down from above — top panel removed)
+
+←───────────────────────────── 910mm ──────────────────────────────→
+
+┌──────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│   LEFT PLENUM below              RIGHT PLENUM below              │
+│   (150mm wide)                   (150mm wide)                    │
+│                                                                  │
+│                   ┌──────────────────────┐                       │
+│                   │    EXHAUST FAN        │ ← GPIO17 relay       │
+│                   │    + CHIMNEY DUCT     │   (your outlet fan)  │
+│                   │    123mm above panel  │                       │
+│                   └──────────────────────┘                       │
+│                   ↑                     ↑                        │
+│             455mm from           455mm from                      │
+│             left outer wall      right outer wall                │
+│                        EXACT CENTER                              │
+└──────────────────────────────────────────────────────────────────┘
+    </pre>
+
+    <h3>Exhaust Draws from the Chamber — Not from Either Plenum</h3>
+    <p>The exhaust fan draws moist air from the <strong>drying chamber</strong> (the central
+    space where the food trays sit). It does not draw from inside either plenum.
+    If it drew from a plenum, hot air would short-circuit straight from the PTC heater
+    to the exhaust fan without ever crossing any tray or touching any food.</p>
+
+    <h3>Exhaust Fan Operating Rules</h3>
+    <ul>
+        <li>Runs on <strong>GPIO17 relay</strong> — a separate relay channel from the heater relay</li>
+        <li>Must run <strong>continuously during the full drying cycle</strong></li>
+        <li>Must continue running during heater-off periods — moisture removal does not stop when the heater cycles off</li>
+        <li>In the firmware: <code>applyFanAutoMode()</code> keeps the exhaust fan ON during both
+        <code>RUNNING</code> and <code>PAUSED</code> cycle states</li>
+        <li>Can be manually overridden via MQTT command topic from the mobile app</li>
+    </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 8: TRAY SPECS                             -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">8. Tray Specifications &amp; Stack Layout</h2>
+
+    <table>
+        <thead><tr><th>Specification</th><th>Value</th><th>Notes</th></tr></thead>
+        <tr><td>Number of tray levels</td><td>2 trays</td><td>Client specification — 2 wire mesh trays per batch</td></tr>
+        <tr><td>Tray 1 position (from floor)</td><td>220 mm</td><td>120 mm clearance above the 100 mm heater bay</td></tr>
+        <tr><td>Tray 2 position (from floor)</td><td>440 mm</td><td>220 mm gap between trays — generous for whole fish, thick cuts</td></tr>
+        <tr><td>Headroom above Tray 2</td><td>220 mm</td><td>Free air volume for moist air to collect and rise to exhaust fan</td></tr>
+        <tr><td>Tray width</td><td>480 mm</td><td>510 mm chamber minus 15 mm air lane each side</td></tr>
+        <tr><td>Tray depth</td><td>510 mm</td><td>Full internal front-to-back depth minus clearances</td></tr>
+        <tr><td>Tray frame material</td><td>Stainless steel angle 20 × 20 mm</td><td>Food-safe, rust-resistant, easy to clean</td></tr>
+        <tr><td>Mesh material</td><td>Stainless wire mesh, 1–2 mm wire, 5–8 mm aperture</td><td>Allows airflow through food from below and above</td></tr>
+        <tr><td>Tray rail material</td><td>Stainless angle 20 × 20 mm welded to inner walls</td><td>One pair per level on both inner chamber walls</td></tr>
+        <tr><td>Rail positions</td><td>220 mm and 440 mm from floor</td><td>2 pairs total (4 rails) — mark on both chamber walls before welding</td></tr>
+    </table>
+
+    <div class="info-box">
+        <strong>Wire mesh trays are essential — not solid trays with holes</strong><br>
+        Wire mesh allows air to pass through the food from below AND from above, not just
+        around the edges. For thick items like meat cuts and whole fish, the centre of each
+        piece must also be exposed to moving air. Solid trays create a dead zone under each
+        piece and significantly increase drying time and food-safety risk.
+    </div>
+
+    <pre>
+TRAY STACK — Side View with Heights (2-Tray Configuration)
+
+             ↑ ↑ ↑  moist air rises to exhaust fan
+  ─────────────────────────────────────────── TOP ROOF (760mm)
+  │                                         │
+  │           220mm HEADROOM                │  free air volume above Tray 2
+  │        (moist air collects here)        │
+  ├──────────────────────────────── TRAY 2  ┤  440mm ← DHT22-CHAMBER here
+  │                                         │
+  │           220mm TRAY GAP                │  generous space for thick items
+  │        (hot air crosses food)           │
+  ├──────────────────────────────── TRAY 1  ┤  220mm ← DHT22-INLET at 80mm
+  │                                         │
+  │         100mm HEATER BAY                │
+  │   [LEFT PTC + FAN ↑]  [RIGHT PTC + FAN ↑]│  ~88mm from floor
+  └─────────────────────────────────────────┘  FLOOR (0mm)
+         ↓ fresh air intake        ↓ fresh air intake
+         (below dryer, through leg clearance)
+    </pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 9: COMPONENT SUMMARY                      -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">9. Component Placement Summary</h2>
+
+    <table>
+        <thead>
+            <tr><th>Component</th><th>Position</th><th>GPIO</th><th>Control</th></tr>
+        </thead>
+        <tr>
+            <td>Left PTC heater + fan</td>
+            <td>Floor panel of left plenum, fan intake facing downward</td>
+            <td>GPIO23</td>
+            <td>Heater relay (shared with right unit — parallel wiring)</td>
+        </tr>
+        <tr>
+            <td>Right PTC heater + fan</td>
+            <td>Floor panel of right plenum, fan intake facing downward</td>
+            <td>GPIO23</td>
+            <td>Same heater relay as left unit — both on/off together</td>
+        </tr>
+        <tr>
+            <td>Exhaust fan (outlet)</td>
+            <td>Top center of roof panel, 455mm from each outer wall</td>
+            <td>GPIO17</td>
+            <td>Fan relay — runs full cycle including heater-off periods</td>
+        </tr>
+        <tr>
+            <td>Chimney / vent stack</td>
+            <td>Directly above exhaust fan, 123mm above roof panel</td>
+            <td>—</td>
+            <td>Passive duct — no relay</td>
+        </tr>
+        <tr>
+            <td>DHT22 — Inlet sensor</td>
+            <td>Bottom-right of drying chamber, ~80mm above floor (near right PTC output)</td>
+            <td>GPIO4</td>
+            <td>Sensor input — 10kΩ pull-up to 3.3V</td>
+        </tr>
+        <tr>
+            <td>DHT22 — Chamber sensor</td>
+            <td>Center of drying chamber at Tray 2 height (~440mm above floor)</td>
+            <td>GPIO16</td>
+            <td>Sensor input — 10kΩ pull-up to 3.3V</td>
+        </tr>
+        <tr>
+            <td>Perforated divider — Left</td>
+            <td>Right inner wall of left plenum, full height 660mm</td>
+            <td>—</td>
+            <td>1mm galvanised or stainless sheet — deburr all holes</td>
+        </tr>
+        <tr>
+            <td>Perforated divider — Right</td>
+            <td>Left inner wall of right plenum, full height 660mm</td>
+            <td>—</td>
+            <td>1mm galvanised or stainless sheet — deburr all holes</td>
+        </tr>
+        <tr>
+            <td>Intake mesh screens (×2)</td>
+            <td>Under each PTC unit, on the floor opening</td>
+            <td>—</td>
+            <td>1mm stainless mesh — removable for cleaning</td>
+        </tr>
+        <tr>
+            <td>Tray rails (2 pairs)</td>
+            <td>Both inner walls of drying chamber, 2 levels at 220mm and 440mm from floor</td>
+            <td>—</td>
+            <td>Stainless 20×20mm angle welded to inner walls</td>
+        </tr>
+        <tr>
+            <td>Hardware thermal fuse</td>
+            <td>In series with heater power wiring — inside plenum near PTC</td>
+            <td>GPIO34</td>
+            <td>Firmware reads sense line only. Fuse trips independently of firmware.</td>
+        </tr>
+        <tr>
+            <td>Battery voltage sense</td>
+            <td>Control board — ADC via 100kΩ/27kΩ divider from 12V rail</td>
+            <td>GPIO35</td>
+            <td>ADC input only — never connect 12V directly to GPIO</td>
+        </tr>
+        <tr>
+            <td>Status LED</td>
+            <td>Front panel indicator or onboard devkit LED</td>
+            <td>GPIO2</td>
+            <td>Digital output</td>
+        </tr>
+        <tr>
+            <td>Factory reset button</td>
+            <td>Onboard BOOT button or front-panel recessed button</td>
+            <td>GPIO0</td>
+            <td>Hold 5 seconds to wipe WiFi credentials and reboot</td>
+        </tr>
+    </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 10: FIRMWARE / GPIO                       -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">10. Firmware GPIO Mapping &amp; Safety Design</h2>
+    <p>Platform: ESP32 (upesy_wroom) · Framework: Arduino (PlatformIO)</p>
+
+    <table>
+        <thead>
+            <tr><th>GPIO</th><th>Direction</th><th>Function</th><th>Notes</th></tr>
+        </thead>
+        <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 17</td><td>Output</td><td>Exhaust fan relay</td><td>Active HIGH default; runs full drying cycle</td></tr>
+        <tr><td>GPIO 23</td><td>Output</td><td>PTC heater relay (both units)</td><td>Active HIGH; relay module must be ≥ 20A rated</td></tr>
+        <tr><td>GPIO 34</td><td>Input</td><td>Hardware thermal fuse sense</td><td>Input-only ADC1 pin; external pull-up to 3.3V</td></tr>
+        <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Resistor divider only — never connect 12V directly</td></tr>
+        <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns show system state</td></tr>
+        <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5 s to reset</td></tr>
+        <tr><td>GPIO 5</td><td>Input</td><td>Fan tach (reserved)</td><td>Unused in relay mode; reserved for future 4-wire fan upgrade</td></tr>
+    </table>
+
+    <h3>Safety Layers</h3>
+
+    <table>
+        <thead><tr><th>Layer</th><th>Type</th><th>Behaviour</th></tr></thead>
+        <tr>
+            <td><strong>Layer 1</strong></td>
+            <td>Hardware (physical)</td>
+            <td>Thermal fuse in series with heater power path — trips at 95–105°C and cuts power to both PTC units permanently. Acts independently of firmware and WiFi.</td>
+        </tr>
+        <tr>
+            <td><strong>Layer 2</strong></td>
+            <td>Firmware — SafetyMonitor</td>
+            <td>85°C overtemp cutoff — latches the heater relay off until (a) temperature drops below target + 5°C AND (b) operator explicitly acknowledges the alert via app or MQTT command.</td>
+        </tr>
+        <tr>
+            <td><strong>Layer 3</strong></td>
+            <td>Firmware — two-gate heater design</td>
+            <td>SafetyMonitor's <code>_controlEnabled</code> AND HeaterController's <code>_targetOn</code> must both be true before GPIO23 goes HIGH. Neither gate alone can energise the relay.</td>
+        </tr>
+        <tr>
+            <td><strong>Layer 4</strong></td>
+            <td>Firmware — sensor fault cutoff</td>
+            <td>3 consecutive DHT22 chamber read failures → heater cut immediately, ALERT_SENSOR_FAULT raised.</td>
+        </tr>
+        <tr>
+            <td><strong>Layer 5</strong></td>
+            <td>Firmware — watchdog</td>
+            <td>10-second hardware watchdog. If <code>loop()</code> hangs, device reboots into safe state (heater relay defaults LOW = OFF).</td>
+        </tr>
+    </table>
+
+    <div class="info-box">
+        <strong>No Network Dependency for Safety</strong><br>
+        All safety logic (overtemp, sensor fault, watchdog) operates completely independently
+        of WiFi and MQTT. Deliberately killing the WiFi or disconnecting from the broker mid-cycle
+        does not affect safety monitoring. The <code>SafetyMonitor</code> and
+        <code>HeaterController</code> modules never include WiFi or MQTT headers by design.
+    </div>
+
+    <h3>MQTT Topic Schema</h3>
+    <table>
+        <thead><tr><th>Topic</th><th>Direction</th><th>Purpose</th></tr></thead>
+        <tr><td><code>devices/{MAC}/status</code></td><td>Device → Broker</td><td>online / offline (LWT), retained</td></tr>
+        <tr><td><code>devices/{MAC}/announce</code></td><td>Device → Broker</td><td>Capabilities, firmware version, IP — retained</td></tr>
+        <tr><td><code>devices/{MAC}/telemetry</code></td><td>Device → Broker</td><td>Full sensor + state snapshot every 30s + on-change</td></tr>
+        <tr><td><code>devices/{MAC}/alerts</code></td><td>Device → Broker</td><td>Alert raised / cleared events</td></tr>
+        <tr><td><code>devices/{MAC}/command</code></td><td>App → Device</td><td>start / pause / stop / fan mode / ack alerts</td></tr>
+        <tr><td><code>devices/{MAC}/config</code></td><td>App → Device</td><td>Broker settings, custom profiles (auth-token gated)</td></tr>
+    </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 11: FABRICATION NOTES                     -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">11. Fabrication Notes &amp; Assembly Order</h2>
+
+    <h3>Recommended Assembly Order</h3>
+    <ol>
+        <li><strong>Build and weld the outer shell</strong> — floor, four walls, roof panel skeleton (without insulation yet)</li>
+        <li><strong>Weld tray rails</strong> — 2 pairs on both inner chamber walls, at 220 mm and 440 mm from floor; measure twice before welding</li>
+        <li><strong>Fit insulation</strong> — 50 mm rockwool or ceramic-fibre in all outer wall cavities; DO NOT use EPS foam (melts at operating temperature)</li>
+        <li><strong>Fabricate and fit perforated dividers</strong> — two panels, 150 mm wide × 660 mm tall, hole sizes per Section 5</li>
+        <li><strong>Seal all plenum joints</strong> — high-temperature silicone on every seam; test by blocking holes and feeling for leaks</li>
+        <li><strong>Cut PTC floor openings</strong> — sized to PTC unit flange; fit silicone gasket before bolting down</li>
+        <li><strong>Install PTC heater units</strong> — fan intake facing downward; secure with M4 stainless bolts</li>
+        <li><strong>Install exhaust fan and chimney duct</strong> — flush into roof center panel; seal chimney flange with silicone</li>
+        <li><strong>Fit intake mesh screens</strong> — below each PTC opening; make removable for cleaning</li>
+        <li><strong>Wire electrical components</strong> — PTC units in parallel to relay (GPIO23); exhaust fan to relay (GPIO17); sensors to GPIO4 and GPIO16 with pull-up resistors</li>
+        <li><strong>Install control board and enclosure</strong> — weatherproof box on outside of dryer, not inside the chamber</li>
+        <li><strong>Fit legs</strong> — 150 mm minimum, rubber levelling feet; ensure dryer is level</li>
+        <li><strong>Hang door</strong> — full-width front panel; high-temperature silicone door seal around frame</li>
+    </ol>
+
+    <h3>Perforated Divider Fabrication</h3>
+    <ul>
+        <li>Material: 1 mm galvanised or 304 stainless sheet — two identical panels</li>
+        <li>Dimensions each panel: 150 mm wide × 660 mm tall</li>
+        <li>Mark the two zones: 0–330 mm from bottom = Zone 1 (8 mm holes, 20 mm grid); 330–660 mm = Zone 2 (14 mm holes, 18 mm grid)</li>
+        <li>Drill holes per zone using the sizes in the table in Section 5</li>
+        <li>Deburr all holes on both faces — use a countersink bit or deburring tool</li>
+        <li>Secure to plenum frame with stainless rivets or M4 screws — not pressure-fit only</li>
+    </ul>
+
+    <h3>Plenum Sealing</h3>
+    <ul>
+        <li>All plenum internal joints: high-temperature silicone sealant (rated ≥ 200°C)</li>
+        <li>Top cap: solid panel, fully welded or riveted and sealed — no openings whatsoever</li>
+        <li>PTC floor flange: silicone gasket, fully compressed when bolted down</li>
+        <li>Seal test: tape over all holes, blow air in with a hand pump — no leaks detectable by hand</li>
+    </ul>
+
+    <div class="warning-box">
+        <strong>⚠️ Before First Food Use — Run-In Procedure</strong>
+        <ol>
+            <li>Run the dryer <strong>empty</strong> for 2 hours at 70°C to cure all silicone sealants and burn off any manufacturing residues or oils.</li>
+            <li>During the run-in, check all plenum seals by slowly moving your hand over every joint — you should feel no heat escaping from any seam.</li>
+            <li>After run-in, place an independent calibrated thermometer at Tray 2 height (440 mm from floor) and verify it agrees with the DHT22 chamber sensor reading within ±3°C.</li>
+            <li>Start with vegetables or fruits for the first 2–3 real batches. Only proceed to meat or fish after the system proves stable and temperature-accurate.</li>
+            <li>For the first meat or fish batch, use a probe thermometer inserted into the thickest piece to verify internal food temperature reaches 70°C.</li>
+        </ol>
+    </div>
+
+    <h3>Maintenance Schedule</h3>
+    <table>
+        <thead><tr><th>Interval</th><th>Task</th></tr></thead>
+        <tr><td>After every batch</td><td>Remove and wash all wire mesh trays; wipe inside chamber walls with damp food-safe cloth</td></tr>
+        <tr><td>Every 3–5 batches</td><td>Remove and clean both PTC intake mesh screens; check for grease buildup on PTC fins</td></tr>
+        <tr><td>Monthly</td><td>Inspect all plenum seals for cracks or gaps; re-apply silicone if any are found</td></tr>
+        <tr><td>Every 6 months</td><td>Clean exhaust fan blades and chimney duct; check relay contacts and wiring terminals for corrosion</td></tr>
+        <tr><td>Annually</td><td>Check DHT22 sensor accuracy with reference thermometer; replace if drift exceeds ±2°C</td></tr>
+    </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  FOOTER                                            -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="footer">
+    Solar Food Dryer &nbsp;·&nbsp; Housing &amp; Airflow Design Document &nbsp;·&nbsp; Version 1.0 &nbsp;·&nbsp; June 2026<br>
+    ESP32 / PlatformIO / Arduino &nbsp;·&nbsp; 12V DC System &nbsp;·&nbsp; MQTT Connectivity
+</div>
+
+</body>
+</html>
