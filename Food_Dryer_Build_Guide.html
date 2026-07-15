@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Food Dryer — Complete Build &amp; Commissioning Guide</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 11pt;
+            color: #1a1a1a;
+            line-height: 1.65;
+            background: #fff;
+        }
+
+        @page {
+            size: A4;
+            margin: 18mm 15mm 18mm 20mm;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            .page-break { page-break-before: always; }
+            .avoid-break { page-break-inside: avoid; }
+            body { font-size: 10pt; }
+            pre { font-size: 7.5pt; }
+        }
+
+        /* ── Cover ── */
+        .cover {
+            min-height: 96vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 4px solid #2c6e2e;
+            border-radius: 6px;
+            padding: 50px 40px;
+            margin-bottom: 30px;
+        }
+
+        .cover .label {
+            font-size: 9pt;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: #2c6e2e;
+            margin-bottom: 18px;
+        }
+
+        .cover h1 {
+            font-size: 30pt;
+            color: #1a4a1c;
+            margin-bottom: 8px;
+        }
+
+        .cover h2 {
+            font-size: 14pt;
+            color: #555;
+            font-weight: 400;
+            margin-bottom: 28px;
+            max-width: 480px;
+        }
+
+        .cover .rule {
+            width: 70px;
+            height: 3px;
+            background: #2c6e2e;
+            margin: 22px auto;
+        }
+
+        .cover .description {
+            font-size: 11pt;
+            color: #444;
+            max-width: 520px;
+            line-height: 1.7;
+        }
+
+        .cover .meta {
+            margin-top: 36px;
+            font-size: 10pt;
+            color: #777;
+            line-height: 2;
+        }
+
+        /* ── TOC ── */
+        .toc {
+            background: #f7faf7;
+            border: 1px solid #c8e6c9;
+            border-left: 5px solid #2c6e2e;
+            border-radius: 4px;
+            padding: 22px 28px;
+            margin-bottom: 30px;
+        }
+
+        .toc h3 {
+            color: #2c6e2e;
+            font-size: 13pt;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #2c6e2e;
+            padding-bottom: 6px;
+        }
+
+        .toc ol { padding-left: 22px; }
+        .toc li { margin: 5px 0; color: #333; }
+
+        /* ── Sections ── */
+        .section { margin-bottom: 32px; }
+
+        h2.section-title {
+            font-size: 15pt;
+            color: #1a4a1c;
+            border-left: 6px solid #2c6e2e;
+            padding: 6px 0 6px 14px;
+            margin: 28px 0 16px 0;
+            background: #f0f7f0;
+        }
+
+        h3 {
+            font-size: 11.5pt;
+            color: #2c6e2e;
+            margin: 18px 0 8px 0;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #c8e6c9;
+        }
+
+        p { margin-bottom: 10px; }
+
+        ul, ol { padding-left: 22px; margin-bottom: 12px; }
+        li { margin-bottom: 5px; }
+
+        /* ── Tables ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 9.5pt;
+        }
+
+        thead th {
+            background: #2c6e2e;
+            color: #fff;
+            padding: 8px 11px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 7px 11px;
+            border-bottom: 1px solid #ddd;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td { background: #f5fbf5; }
+
+        /* ── ASCII diagrams ── */
+        pre {
+            background: #f4f4f4;
+            border: 1px solid #ccc;
+            border-left: 4px solid #2c6e2e;
+            padding: 13px 14px;
+            font-family: 'Courier New', 'Lucida Console', monospace;
+            font-size: 8pt;
+            line-height: 1.38;
+            white-space: pre;
+            overflow: auto;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        /* ── Callout boxes ── */
+        .info-box {
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            border-left: 5px solid #2c6e2e;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .warning-box {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-left: 5px solid #f9a825;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .danger-box {
+            background: #fce4ec;
+            border: 1px solid #f48fb1;
+            border-left: 5px solid #c62828;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .correction-box {
+            background: #ede7f6;
+            border: 1px solid #b39ddb;
+            border-left: 5px solid #5e35b1;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .info-box strong, .warning-box strong, .danger-box strong, .correction-box strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 10.5pt;
+        }
+
+        code {
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            border-radius: 3px;
+            padding: 1px 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 9pt;
+            color: #1a4a1c;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 8pt;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-right: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge-critical { background: #c62828; color: white; }
+        .badge-bug      { background: #5e35b1; color: white; }
+        .badge-gap      { background: #ef6c00; color: white; }
+        .badge-note     { background: #546e7a; color: white; }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            font-size: 8.5pt;
+            color: #aaa;
+            margin-top: 30px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        /* ── Print hint (screen only) ── */
+        .print-hint {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-left: 5px solid #1565c0;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+            font-size: 10pt;
+        }
+    </style>
+</head>
+<body>
+
+<!-- PRINT HINT (screen only) -->
+<div class="print-hint no-print">
+    <strong>📄 To save as PDF:</strong> Press <strong>Ctrl + P</strong> (or Cmd+P on Mac) →
+    Change the printer to <strong>"Save as PDF"</strong> or <strong>"Microsoft Print to PDF"</strong> →
+    Set paper size to <strong>A4</strong> → Click <strong>Save</strong>.
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  COVER PAGE                                        -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="cover">
+    <div class="label">Build &amp; Commissioning Guide</div>
+    <h1>🛠️ Solar Food Dryer</h1>
+    <h2>Bill of Materials · Electrical Assembly · Firmware · Commissioning · Professional Corrections</h2>
+    <div class="rule"></div>
+    <p class="description">
+        The execution companion to the housing/airflow design document. This guide
+        takes an engineer from a parts list to a fully wired, flashed, and
+        commissioned unit — and documents every gap found between the current
+        design and the current firmware so nothing is built into a dead end.
+    </p>
+    <div class="rule"></div>
+    <div class="meta">
+        <div><strong>Companion document:</strong> <code>Food_Dryer_Design_Document.html</code> (housing, airflow, dimensions — referenced by section, not duplicated here)</div>
+        <div><strong>Controller:</strong> ESP32 (upesy_wroom) · PlatformIO · Arduino Framework</div>
+        <div><strong>Connectivity:</strong> MQTT · HiveMQ (dev) / private broker (production)</div>
+        <div><strong>Power:</strong> 12V / 100Ah battery · Solar panel · 2 × ≈200W DC heater+fan units</div>
+        <div style="margin-top:16px; color:#aaa;">Version 1.0 &nbsp;·&nbsp; July 2026</div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  TABLE OF CONTENTS                                 -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="toc avoid-break">
+    <h3>Table of Contents</h3>
+    <ol>
+        <li>Purpose &amp; How to Use This Guide</li>
+        <li>System Architecture Overview</li>
+        <li>Bill of Materials</li>
+        <li>Required Firmware Change Before Wiring Two Heater Relays</li>
+        <li>Firmware Build, Configuration &amp; Flashing</li>
+        <li>Electrical Wiring &amp; Relay Assembly</li>
+        <li>Mechanical Assembly (Cross-Reference)</li>
+        <li>Commissioning &amp; Safety-Layer Verification</li>
+        <li>Operating a Batch — MQTT Command Reference</li>
+        <li>Professional Corrections — Issues Found in Review</li>
+        <li>Maintenance &amp; Troubleshooting</li>
+        <li>Appendix — GPIO Map, MQTT Schema, Key Constants</li>
+    </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 1: PURPOSE                                -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section">
+    <h2 class="section-title">1. Purpose &amp; How to Use This Guide</h2>
+
+    <p>Two documents together fully specify this project:</p>
+    <ul>
+        <li><strong><code>Food_Dryer_Design_Document.html</code></strong> — owns the housing dimensions, airflow
+        physics, heater/exhaust placement diagrams, tray layout, and fabrication drawings. This guide
+        references it by section number rather than re-drawing the same diagrams.</li>
+        <li><strong>This document</strong> — owns everything needed to go from a parts list to a running,
+        tested unit: the bill of materials, the firmware, the electrical wiring, the commissioning test
+        plan, and a candid list of gaps found between the current design and the current firmware.</li>
+    </ul>
+
+    <div class="correction-box">
+        <strong>Read this before you buy or wire anything</strong>
+        Section 4 documents a real gap: the design now specifies <strong>two independent heater relays</strong>
+        (one per side-mounted heater unit), but the firmware as it stands today only drives
+        <strong>one</strong> relay. Building the electrical harness exactly as the design document describes,
+        without first making the firmware change in Section 4, will leave the right-side heater unit
+        permanently unwired to anything the ESP32 can control. This is flagged here, at the very top,
+        on purpose.
+    </div>
+
+    <p>Follow the sections in order the first time through: BOM → firmware change → firmware
+    flash → electrical wiring → mechanical assembly → commissioning. Sections 10–12 are reference
+    material to come back to throughout the build and afterward during operation.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 2: ARCHITECTURE OVERVIEW                  -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">2. System Architecture Overview</h2>
+
+    <pre>
+                         ┌───────────────────────────┐
+  ☀️ Solar Panel ───────▶│   Charge Controller       │
+                         └────────────┬──────────────┘
+                                      │ 12V DC bus
+                         ┌────────────▼──────────────┐
+  🔋 12V / 100Ah Battery │        12V DISTRIBUTION    │
+                         └───┬─────────┬─────────┬───┘
+                             │         │         │
+                    ┌────────▼──┐ ┌────▼─────┐ ┌─▼────────────┐
+                    │ LEFT      │ │ RIGHT    │ │ EXHAUST FAN  │
+                    │ HEATER+FAN│ │ HEATER+  │ │ (2-wire,     │
+                    │ (≈200W)   │ │ FAN(≈200W)│ │  relay-driven)│
+                    │ + thermal │ │ + thermal│ └──────┬───────┘
+                    │   fuse    │ │   fuse   │        │
+                    └─────┬─────┘ └────┬─────┘        │
+                          │ relay      │ relay         │ relay
+                          │ GPIO23     │ GPIO25 (TBD,   │ GPIO17
+                          │            │ see Section 4) │
+                    ┌─────▼────────────▼────────────────▼──────┐
+                    │              ESP32 (upesy_wroom)          │
+                    │  SafetyMonitor → HeaterController → GPIO  │
+                    │  SensorManager (2×DHT22) → chamber temp   │
+                    │  CycleManager, DryingProfileManager       │
+                    │  ConfigManager (NVS) · WiFiManager_App    │
+                    │  MqttManager ⇄ MQTT broker ⇄ mobile app   │
+                    └────────────────────────────────────────────┘
+    </pre>
+
+    <h3>Three Safety Layers (unchanged by the heater redesign)</h3>
+    <table>
+        <thead><tr><th>Layer</th><th>Type</th><th>Behaviour</th></tr></thead>
+        <tr><td><strong>1 — Hardware</strong></td><td>Physical thermal fuse, one per heater unit</td><td>Trips at 95–105°C, cuts that unit's 12V feed permanently. Works even with the ESP32 dead or unplugged.</td></tr>
+        <tr><td><strong>2 — Firmware overtemp</strong></td><td><code>SafetyMonitor</code></td><td>85°C chamber cutoff — latches the heater relay(s) off until temp recovers <em>and</em> the operator acknowledges.</td></tr>
+        <tr><td><strong>3 — Two-gate design</strong></td><td><code>HeaterController</code></td><td>Relay only goes HIGH when SafetyMonitor's permission gate <em>and</em> the hysteresis "want heat" gate are both true.</td></tr>
+    </table>
+
+    <p>Full detail on all five firmware safety layers (including sensor-fault and watchdog) is in
+    Design Document Section 10. Nothing about those layers changes in this guide — Section 4 only
+    adds a second GPIO output that both gates must also apply to.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 3: BILL OF MATERIALS                      -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">3. Bill of Materials</h2>
+
+    <h3>Control &amp; Sensing</h3>
+    <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
+        <tr><td>ESP32 dev board</td><td>1</td><td>upesy_wroom (or equivalent ESP32-WROOM board)</td><td>Must match <code>platformio.ini</code>'s <code>board = upesy_wroom</code>, or update that file</td></tr>
+        <tr><td>DHT22 temp/humidity sensor</td><td>2</td><td>AM2302 module</td><td>One inlet, one chamber — see Design Doc §6</td></tr>
+        <tr><td>Pull-up resistor</td><td>2</td><td>10 kΩ</td><td>One per DHT22 data line, to 3.3V</td></tr>
+        <tr><td>Resistor (battery divider)</td><td>1</td><td>100 kΩ</td><td>High side of divider, per Config.h <code>VBAT_DIVIDER_RATIO</code></td></tr>
+        <tr><td>Resistor (battery divider)</td><td>1</td><td>27 kΩ</td><td>Low side of divider</td></tr>
+        <tr><td>USB cable + PC</td><td>1</td><td>USB-A/C to Micro-USB (per board)</td><td>For flashing and serial monitor</td></tr>
+    </table>
+
+    <h3>Heating &amp; Airflow</h3>
+    <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
+        <tr><td>12V DC combo heater+fan unit</td><td>2</td><td>Dual-element, ~80×80mm face, ≈200W in service per unit (300W max, unused). <strong>Confirm the heating element is genuinely PTC ceramic (self-limiting) before purchase</strong> — see Section 10, finding #4.</td><td>Design Doc §6. One switch/element per unit wired to its relay; second switch physically disconnected.</td></tr>
+        <tr><td>Hardware thermal fuse / cutoff</td><td>2</td><td>95–105°C trip, rated for the heater unit's current (≥16.7A)</td><td>One per heater unit, in series with its 12V feed. Wiring detail in Section 6.</td></tr>
+        <tr><td>Standalone exhaust fan</td><td>1</td><td>12V, 2-wire (matches active <code>FAN_WIRING_RELAY</code> backend)</td><td>Design Doc §7. Top-center roof mount.</td></tr>
+        <tr><td>Duct hose (fresh-air intake)</td><td>2</td><td>Sized to ≥ heater unit's fan opening diameter (confirm actual CFM spec)</td><td>Design Doc §5</td></tr>
+        <tr><td>Stainless mesh sheet, 1mm</td><td>1 sheet</td><td>Enough for 2 duct-intake screens + 2 hot-face guard grilles</td><td>Design Doc §5, §6, §9</td></tr>
+        <tr><td>Mounting bracket stock</td><td>2</td><td>1–1.5mm stainless or galvanized L-bracket, sized to heater footprint</td><td>Design Doc §5</td></tr>
+    </table>
+
+    <h3>Electrical</h3>
+    <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
+        <tr><td>Relay module</td><td>1</td><td>4-channel, ≥20A per channel, 12V coil, opto-isolated inputs</td><td>Channels: left heater, right heater, exhaust fan, spare (unused Fan2 stub — see Section 10 finding #6). A 3-channel module is sufficient if you don't populate the spare.</td></tr>
+        <tr><td>Silicone wire, 2.5mm²</td><td>as needed</td><td>Heat-resistant, rated ≥12V/20A</td><td>Both heater relay channels (Design Doc §6 spec table)</td></tr>
+        <tr><td>Silicone wire, lighter gauge</td><td>as needed</td><td>Rated for exhaust fan current + all signal wiring</td><td>Exhaust fan, DHT22 signal lines, thermal-fuse sense lines</td></tr>
+        <tr><td>Main fuse/breaker</td><td>1</td><td>Sized to total system draw (see sizing note below)</td><td>Upstream of the 12V distribution bus, not a substitute for the per-heater thermal fuses</td></tr>
+        <tr><td>12V / 100Ah battery</td><td>1</td><td>Deep-cycle</td><td>See sizing note below — heater draw has grown since this capacity was chosen</td></tr>
+        <tr><td>Solar panel + charge controller</td><td>1 system</td><td>Sized to your site's irradiance and daily drying duty cycle</td><td>Out of scope to size exactly here — see note below</td></tr>
+    </table>
+
+    <div class="correction-box">
+        <strong>Re-check battery/solar sizing — heater draw has grown</strong>
+        The original design used 2 × 100W heaters (200W combined). The current design uses
+        2 × ≈200W heater+fan units (≈400W combined at one-switch operation) — roughly double
+        the peak electrical draw, or about 33.3A at 12V with both heaters on simultaneously.
+        A 100Ah battery can sustain that peak for only ~3 hours before the solar input has to
+        fully cover it. Given hysteresis control means the heaters aren't on 100% of the time,
+        real average draw will be lower — but the battery, wiring, and main fuse/breaker all need
+        to be sized to the <em>peak</em> 33.3A case, not the average. Re-validate this before
+        finalizing the battery and panel purchase; it wasn't re-checked when the heater spec changed.
+    </div>
+
+    <h3>Mechanical / Housing</h3>
+    <p>Sheet metal, insulation, tray materials, fasteners, sealant, and leg hardware are fully
+    itemized with dimensions in Design Document §2, §5, §8, and §11 — not repeated here to avoid
+    the two documents drifting out of sync on quantities. Order from those sections directly.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 4: FIRMWARE GAP                           -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">4. Required Firmware Change Before Wiring Two Heater Relays</h2>
+
+    <div class="danger-box">
+        <strong>⚠️ Do this before you wire the right-side heater unit</strong>
+        As of this writing, <code>include/Config.h</code> defines exactly one heater relay pin
+        (<code>PIN_HEATER_RELAY = GPIO23</code>), and <code>HeaterController</code> drives only that
+        one pin. The design document's Section 6/9/10 already specify a second, independent relay
+        (provisionally GPIO25) for the right-side unit. That second channel does not exist in the
+        firmware yet. This section specifies exactly what to add — implementing it is a small,
+        well-contained change, not a redesign.
+    </div>
+
+    <h3>Why one logical decision, two physical relays</h3>
+    <p>Both heater units warm the <em>same</em> chamber, sensed by the <em>same</em> chamber DHT22, through
+    the <em>same</em> hysteresis calculation in <code>main.cpp</code>'s <code>evaluateHysteresis()</code>.
+    There is no scenario where the two heaters should ever want different things — the only reason
+    they're on separate relays at all is <strong>current capacity</strong> (Design Doc §6: each relay
+    only needs to carry one unit's ≈16.7A, instead of one relay carrying both at ≈33.3A). That means
+    the correct fix is <strong>not</strong> two independent <code>HeaterController</code> instances with
+    duplicated safety-gate logic — it's one controller that drives two GPIO outputs together from
+    one set of gates.</p>
+
+    <h3>Specific changes required</h3>
+    <table>
+        <thead><tr><th>File</th><th>Change</th></tr></thead>
+        <tr>
+            <td><code>include/Config.h</code></td>
+            <td>Add a second pin definition, e.g. <code>#define PIN_HEATER_RELAY_RIGHT 25</code>
+            (GPIO25 — not a strapping pin, safe as a plain digital output on ESP32-WROOM; confirm
+            against your specific board's silkscreen before committing). Update the existing
+            <code>PIN_HEATER_RELAY</code> comment to clarify it now drives the <em>left</em> unit only.</td>
+        </tr>
+        <tr>
+            <td><code>src/HeaterController.h</code> / <code>.cpp</code></td>
+            <td><code>init()</code>: set both pins <code>OUTPUT</code> and both to <code>RELAY_OFF_LEVEL</code>
+            at boot. <code>driveGpio()</code>: write <code>on ? RELAY_ON_LEVEL : RELAY_OFF_LEVEL</code> to
+            <em>both</em> pins together, in the same call. No other logic in this class needs to change —
+            <code>_controlEnabled</code>, <code>_targetOn</code>, <code>_actualOn</code>, and the duty-cycle
+            tracking all stay exactly as they are, since both channels are always driven identically.</td>
+        </tr>
+        <tr>
+            <td><code>src/SafetyMonitor.cpp</code></td>
+            <td>No logic change needed — it already calls <code>heater.setControlEnabled()</code> on the
+            single <code>HeaterController</code> instance, which will now gate both relays. Update the
+            log strings and comments that currently say "both PTC units" / "GPIO23" to reflect two
+            independently-wired but jointly-controlled relays.</td>
+        </tr>
+        <tr>
+            <td>Design Document §10 (already written)</td>
+            <td>Already anticipates this exact split (GPIO23 left / GPIO25 right, both ≥20A). No
+            further doc changes needed once the firmware catches up — just remove the "TBD" once
+            GPIO25 is confirmed against your board.</td>
+        </tr>
+    </table>
+
+    <div class="warning-box">
+        <strong>Thermal-fuse sense line does not need a code change</strong>
+        Both heater units' hardware thermal fuses can share the existing single <code>PIN_THERMAL_CUTOFF</code>
+        (GPIO34) sense input if their sense contacts are wired in <strong>series</strong> (see Section 6) —
+        no firmware change required for that part. This only affects which unit trips a fuse being
+        indistinguishable in telemetry; see Section 10, finding #5, for the optional upgrade.
+    </div>
+
+    <p>If you want to bench-test the firmware and one heater unit before building the second relay
+    channel, that's fine — flash as-is, wire only the left unit to the existing GPIO23, and leave the
+    right unit unwired until the change above is made. Do not wire the right unit to GPIO23 in
+    parallel with the left as an interim measure — that recreates the original single-relay,
+    combined-current design the wiring was specifically split to avoid (Design Doc §6, wiring
+    change rationale).</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 5: FIRMWARE BUILD & FLASH                 -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">5. Firmware Build, Configuration &amp; Flashing</h2>
+
+    <h3>Toolchain</h3>
+    <ul>
+        <li>PlatformIO — either the VSCode extension, or the <code>pio</code> CLI</li>
+        <li>Project already declares all library dependencies in <code>platformio.ini</code>
+        (DHT sensor library, Adafruit Unified Sensor, PubSubClient, ArduinoJson, WiFiManager) —
+        PlatformIO fetches them automatically on first build, no manual library install needed</li>
+    </ul>
+
+    <h3>Before building</h3>
+    <ol>
+        <li>Confirm <code>include/Config.h</code>'s <code>FAN_WIRING_*</code> selection matches your actual
+        fan wiring. <code>FAN_WIRING_RELAY</code> is currently active, which matches the standalone
+        2-wire exhaust fan in this design — leave it unless your exhaust fan wiring differs.</li>
+        <li>If building the two-heater-relay hardware, apply the Section 4 firmware change first.</li>
+        <li>Confirm <code>RELAY_ACTIVE_HIGH</code> / <code>RELAY_ACTIVE_LOW</code> in <code>Config.h</code>
+        matches your relay module's actual trigger polarity — wiring the wrong one means relays are
+        energized (heater/fan ON) at every boot until <code>setup()</code> runs, which is a brief but
+        real safety consideration during bring-up.</li>
+    </ol>
+
+    <h3>Build / Upload / Monitor</h3>
+    <pre>
+# Build only
+pio run -e upesy_wroom
+
+# Build + flash to a connected board
+pio run -e upesy_wroom -t upload
+
+# Open serial monitor (matches platformio.ini's monitor_speed = 115200)
+pio device monitor -b 115200
+    </pre>
+
+    <h3>What happens on first boot</h3>
+    <ol>
+        <li>A 32-character hex auth token is generated and stored in NVS — printed to serial and
+        shown on the WiFi captive-portal page. Record it; the mobile app needs it to send
+        <code>config</code>-topic commands.</li>
+        <li>No saved WiFi credentials → the device opens a <code>Dryer_XXXXXX</code> access point
+        (captive portal) for up to 180 seconds. Connect a phone to it, pick your home network, and
+        enter its password.</li>
+        <li>After that one-time setup, the device auto-connects to the saved network on every
+        subsequent boot — the portal only reappears after a factory reset (hold the BOOT button
+        5 seconds).</li>
+        <li>Default MQTT broker is HiveMQ's public broker (<code>broker.hivemq.com</code>) — fine for
+        development, but switch to a private broker before any real food-safety use (Design Doc
+        cover page note). Do this via a <code>config</code>-topic MQTT command (Section 9) rather than
+        editing <code>Config.h</code>, so it survives without reflashing.</li>
+    </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 6: ELECTRICAL WIRING                      -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">6. Electrical Wiring &amp; Relay Assembly</h2>
+
+    <h3>GPIO Pin Map (as currently wired in firmware, plus the Section 4 addition)</h3>
+    <table>
+        <thead><tr><th>GPIO</th><th>Direction</th><th>Function</th><th>Notes</th></tr></thead>
+        <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 17</td><td>Output</td><td>Exhaust fan relay</td><td>Active per <code>RELAY_ACTIVE_HIGH/LOW</code>; runs full drying cycle</td></tr>
+        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay</td><td>Exists in firmware today. ≥20A relay.</td></tr>
+        <tr><td>GPIO 25</td><td>Output</td><td>Right heater+fan relay</td><td><strong>Requires the Section 4 firmware change first.</strong> ≥20A relay.</td></tr>
+        <tr><td>GPIO 34</td><td>Input</td><td>Hardware thermal fuse sense (both units, wired in series)</td><td>Input-only ADC1 pin; external pull-up to 3.3V</td></tr>
+        <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Via 100kΩ/27kΩ divider only — never connect 12V directly</td></tr>
+        <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns per Section 12 appendix</td></tr>
+        <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5s to reset</td></tr>
+        <tr><td>GPIO 18</td><td>Output</td><td>"Fan2" relay — <strong>unused stub</strong></td><td>See Section 10, finding #6 — leave unconnected</td></tr>
+        <tr><td>GPIO 5</td><td>Input</td><td>Fan tach — reserved, unused</td><td>Only used if you switch to <code>FAN_WIRING_4PIN_PWM_TACH</code></td></tr>
+    </table>
+
+    <h3>Relay module wiring</h3>
+    <ol>
+        <li>Relay module's logic-side VCC/GND to the ESP32's 3.3V (or 5V, per your module's opto-isolator
+        spec) and GND. <strong>Share a common ground</strong> between the ESP32 and the 12V relay side —
+        without it, GPIO signals have no reference and relays will chatter or not switch reliably.</li>
+        <li>GPIO23 → left heater relay's trigger input. GPIO25 → right heater relay's trigger input
+        (once Section 4 is implemented). GPIO17 → exhaust fan relay's trigger input.</li>
+        <li>Each relay's COM terminal to the 12V distribution bus (through the main fuse/breaker).</li>
+        <li>Each heater relay's NO terminal → that heater unit's "+12V in" leg → <strong>through that
+        unit's own physical thermal fuse</strong> → into the unit itself. The fuse sits in series with
+        the power path, not just tapped onto a sense line — it must be able to physically break the
+        circuit.</li>
+        <li>Exhaust fan relay's NO terminal → exhaust fan's +12V lead directly (no fuse required beyond
+        the main system fuse — this fan draws far less current and isn't a fire-risk element).</li>
+    </ol>
+
+    <div class="correction-box">
+        <strong>Wire both thermal fuse sense lines in SERIES, not parallel</strong>
+        With two independent heater units sharing one sense GPIO (34), the sense wiring matters:
+        <code>SafetyMonitor</code> reads <code>fuseTripped = (digitalRead(PIN_THERMAL_CUTOFF) == HIGH)</code>
+        against normally-closed (NC) fuse contacts. Wiring both units' NC sense contacts in
+        <strong>series</strong> means the line only reads LOW (fuse OK) when <em>both</em> are intact —
+        either one tripping breaks the series path and correctly reads HIGH (tripped). Wiring them in
+        <strong>parallel</strong> would be wrong: with NC contacts, one fuse tripping open still leaves
+        the other closed path conducting, so the line would keep reading LOW (fuse OK) even though one
+        unit's fuse has actually blown — a silent loss of that safety indicator. This isn't
+        obvious from either document alone, which is why it's called out here explicitly. If you want
+        to know <em>which</em> unit tripped (not just that one did), wire each fuse's sense line to its
+        own separate GPIO instead — a worthwhile upgrade, but not required for basic safety.
+    </div>
+
+    <h3>DHT22 sensor wiring</h3>
+    <ul>
+        <li>VCC → 3.3V, GND → GND, Data → GPIO4 (inlet) or GPIO16 (chamber)</li>
+        <li>10kΩ resistor between Data and VCC on each sensor (pull-up) — DHT22's data line is
+        open-drain and will float/read garbage without it</li>
+    </ul>
+
+    <h3>Battery voltage sense wiring</h3>
+    <ul>
+        <li>12V rail → 100kΩ resistor → GPIO35 → 27kΩ resistor → GND (a voltage divider, not a direct
+        connection)</li>
+        <li><strong>Never</strong> connect the 12V rail directly to any ESP32 GPIO — this divider is
+        the only safe path, per Config.h's <code>VBAT_DIVIDER_RATIO</code></li>
+    </ul>
+
+    <h3>Second heating element switch — physically disconnect it</h3>
+    <p>Repeating this from Design Doc §6 because it's easy to skip during electrical assembly and
+    it's a real safety gap if missed: each heater unit's <em>second</em> onboard switch (the unused
+    ~100W element bringing a unit to 300W) must be <strong>physically disconnected</strong>, not left
+    switched off. A switch that's merely off but still wired and reachable lets someone bypass every
+    firmware safety layer by flipping it manually — that path never passes through either relay or
+    through <code>SafetyMonitor</code> at all.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 7: MECHANICAL CROSS-REFERENCE             -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">7. Mechanical Assembly (Cross-Reference)</h2>
+
+    <p>Full diagrams, dimensions, and rationale for every mechanical step live in Design Document
+    §11 (Fabrication Notes &amp; Assembly Order) — this is a condensed checklist to work from on the
+    shop floor without both documents open, referencing the source section for each step.</p>
+
+    <ol>
+        <li>Build and weld the outer shell — floor, four walls, roof panel skeleton <em>(Design Doc §11, step 1)</em></li>
+        <li>Weld tray rails — 2 pairs, 220mm and 440mm from floor; plan for the center support rail given the ≈630mm tray span <em>(§8, §11 step 2)</em></li>
+        <li>Fit insulation — 50mm rockwool/ceramic-fibre, not EPS foam <em>(§11 step 3)</em></li>
+        <li>Fabricate the two heater mounting brackets <em>(§5, §11 step 4)</em></li>
+        <li>Drill duct-penetration holes through each side wall; fit sealed duct/hose grommets <em>(§5, §11 step 5)</em></li>
+        <li>Mount each heater+fan unit on its bracket — confirm orientation: fan/intake face toward the wall and duct, heater-core/output face into the chamber <em>(§6, §11 step 6)</em></li>
+        <li>Fit the protective guard grilles over each unit's hot face <em>(§6, §11 step 7)</em></li>
+        <li>Install exhaust fan and chimney duct, flush into roof center panel <em>(§7, §11 step 8)</em></li>
+        <li>Fit duct intake mesh screens at each unit's outside termination <em>(§5, §11 step 9)</em></li>
+        <li>Wire electrical components — see Section 6 of <em>this</em> guide for the full detail; Design Doc §11 step 10 has the condensed version</li>
+        <li>Install control board and enclosure — weatherproof box outside the chamber <em>(§11 step 11)</em></li>
+        <li>Fit legs — 150mm minimum, rubber leveling feet, confirm level <em>(§11 step 12)</em></li>
+        <li>Hang the door — full-width front panel, high-temp silicone seal <em>(§11 step 13)</em></li>
+    </ol>
+
+    <div class="warning-box">
+        <strong>Don't skip the run-in procedure</strong>
+        Design Doc §11 specifies a 2-hour empty burn at 70°C before first food use, to cure sealants
+        and check for leaks by hand at every seam. This guide's Section 8 commissioning plan builds
+        on top of that run-in — do it first.
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 8: COMMISSIONING                          -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">8. Commissioning &amp; Safety-Layer Verification</h2>
+
+    <p>Work through these in order. Each stage assumes the previous one passed — don't skip ahead
+    to a full batch before the safety layers below have each been deliberately triggered and
+    confirmed at least once.</p>
+
+    <h3>Stage 1 — Bench power-on (control board only)</h3>
+    <ol>
+        <li>Power the ESP32 and sensors only — heater relays not yet connected to the 12V bus.</li>
+        <li>Confirm serial log shows boot, auth token generation, DHT22 init messages.</li>
+        <li>Confirm the <code>Dryer_XXXXXX</code> captive portal appears; complete WiFi provisioning.</li>
+        <li>Confirm MQTT connects (telemetry starts publishing every 30s to <code>devices/{MAC}/telemetry</code>).</li>
+    </ol>
+
+    <h3>Stage 2 — Relay sanity check (heaters still disconnected)</h3>
+    <ol>
+        <li>With a multimeter on each relay's output terminals, send <code>{"cycle_action":"start"}</code>
+        and confirm both heater relay outputs and the exhaust relay output switch as expected relative
+        to hysteresis/profile state — without any heater load connected yet.</li>
+        <li>Confirm relay polarity: energized = heater/fan ON, matching your <code>RELAY_ACTIVE_HIGH/LOW</code>
+        setting in <code>Config.h</code>.</li>
+    </ol>
+
+    <h3>Stage 3 — One heater unit at a time, with a clamp meter</h3>
+    <ol>
+        <li>Connect only the left unit. Trigger heating (e.g. set a target temp above current chamber
+        temp) and confirm current draw is close to the expected ≈16.7A at 12V for a ≈200W unit.</li>
+        <li>Repeat for the right unit once Section 4's firmware change and its relay are in place.</li>
+        <li>Never run both units into a single relay in parallel as a shortcut — see Section 4's
+        explicit warning against this.</li>
+    </ol>
+
+    <h3>Stage 4 — Sensor accuracy check</h3>
+    <p>Place an independent calibrated thermometer at Tray 2 height and compare against the DHT22
+    chamber reading over a stable period — must agree within ±3°C (Design Doc §11 run-in procedure).</p>
+
+    <h3>Stage 5 — Deliberately trigger each safety layer</h3>
+    <table>
+        <thead><tr><th>Layer</th><th>How to test</th><th>Expected result</th></tr></thead>
+        <tr>
+            <td>Overtemp cutoff (85°C)</td>
+            <td>Warm the chamber sensor directly (e.g. a heat gun near the DHT22, chamber unoccupied) until it reads ≥85°C</td>
+            <td>Heater relay(s) cut immediately; <code>ALERT_OVERTEMP</code> raised; stays latched until temp drops below target+5°C <em>and</em> you send <code>{"ack_alerts":true}</code></td>
+        </tr>
+        <tr>
+            <td>Chamber sensor fault</td>
+            <td>Disconnect the chamber DHT22 data line while a cycle is running</td>
+            <td>Within 3 consecutive failed reads (~7.5s at the 2.5s poll interval), heater is cut and <code>ALERT_SENSOR_FAULT_CHAMBER</code> raised; reconnecting auto-clears it</td>
+        </tr>
+        <tr>
+            <td>Fan stall detection</td>
+            <td><strong>Not testable as currently wired</strong> — <code>FAN_WIRING_RELAY</code> has no RPM feedback, so this layer is inactive. See Section 10, finding #4.</td>
+            <td>N/A under the current wiring backend</td>
+        </tr>
+        <tr>
+            <td>Hardware thermal fuse sense</td>
+            <td>Before installing each fuse, verify its NC continuity with a multimeter; after wiring, briefly open one fuse's leads (bench only, unit not powered) and confirm the sense GPIO reads tripped</td>
+            <td><code>ALERT_THERMAL_FUSE_TRIPPED</code> raised in telemetry</td>
+        </tr>
+        <tr>
+            <td>Watchdog</td>
+            <td>Not practically testable without deliberately hanging <code>loop()</code> in a test build</td>
+            <td>Device reboots into a safe (heater-off) state if <code>loop()</code> ever stalls &gt;10s</td>
+        </tr>
+    </table>
+
+    <h3>Stage 6 — Full run-in and first batches</h3>
+    <p>Follow Design Document §11's run-in procedure exactly: 2-hour empty burn at 70°C, hand-check
+    every seam, then start with vegetables or fruit for the first 2–3 real batches before attempting
+    meat or fish, per the food-safety guidance in Design Document §1.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 9: OPERATING A BATCH                      -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">9. Operating a Batch — MQTT Command Reference</h2>
+
+    <p>All commands publish to <code>devices/{MAC}/command</code> as JSON. Broker/profile changes use
+    <code>devices/{MAC}/config</code> and require <code>auth_token</code>.</p>
+
+    <h3>Command topic fields</h3>
+    <table>
+        <thead><tr><th>Field</th><th>Type</th><th>Effect</th></tr></thead>
+        <tr><td><code>cycle_action</code></td><td>string</td><td><code>"start"</code> / <code>"pause"</code> / <code>"resume"</code> / <code>"stop"</code></td></tr>
+        <tr><td><code>set_profile</code></td><td>string</td><td>One of <code>fruit</code>, <code>vegetable</code>, <code>meat</code>, <code>fish</code>, or a saved <code>custom_0</code>–<code>custom_4</code></td></tr>
+        <tr><td><code>set_target_temp</code></td><td>float</td><td>Overrides the active profile's target temperature</td></tr>
+        <tr><td><code>fan1_mode</code> / <code>fan1_speed_pct</code></td><td>string / int</td><td><code>"auto"</code> or <code>"manual"</code> with a 0–100 speed. <strong>See Section 10, finding #3 — under the current relay-fan wiring, any speed &gt;0 just means full ON.</strong></td></tr>
+        <tr><td><code>fan2_mode</code> / <code>fan2_speed_pct</code></td><td>string / int</td><td>Same shape as fan1 — currently a no-op stub (Section 10, finding #6)</td></tr>
+        <tr><td><code>heater_override</code></td><td>string</td><td><code>"force_off"</code> or <code>"auto"</code> (cancels force-off)</td></tr>
+        <tr><td><code>ack_alerts</code></td><td>bool</td><td>Acknowledges the overtemp latch (if temp has recovered) and clears the informational dry-complete alert</td></tr>
+    </table>
+
+    <h3>Config topic fields (require <code>auth_token</code>)</h3>
+    <table>
+        <thead><tr><th>Field</th><th>Effect</th></tr></thead>
+        <tr><td><code>mqtt_host</code>, <code>mqtt_port</code>, <code>mqtt_use_tls</code>, <code>mqtt_user</code>, <code>mqtt_pass</code></td><td>Switch broker — do this to move off the default public HiveMQ broker before real use</td></tr>
+        <tr><td><code>custom_profile</code></td><td>Object with <code>id</code> (<code>custom_0</code>–<code>custom_4</code>), <code>label</code>, <code>target_temp</code>, optional <code>food_category</code> (<code>"meat"</code>/<code>"fish"</code> raises the safety floor to 60°C), fan speeds, durations. <strong>See Section 10, finding #1 — this data does not fully survive a reboot today.</strong></td></tr>
+    </table>
+
+    <h3>Telemetry (published every 30s + on change, to <code>devices/{MAC}/telemetry</code>)</h3>
+    <p>Includes: <code>temp_inlet</code>, <code>humidity_inlet</code>, <code>temp_chamber</code>,
+    <code>humidity_chamber</code>, <code>fan1_speed_pct</code>, <code>fan2_speed_pct</code>,
+    <code>fan1_rpm</code>/<code>fan2_rpm</code> (-1 if not available under the current wiring),
+    <code>heater_on</code>, <code>heater_duty_pct</code>, <code>target_temp</code>, <code>active_profile</code>,
+    <code>cycle_state</code>, <code>elapsed_sec</code>, <code>estimated_remaining_sec</code>,
+    <code>moisture_delta_gm3</code>, <code>dry_progress_pct</code>, <code>battery_voltage</code>,
+    <code>wifi_rssi</code>, and <code>alerts_active</code> (array of active alert names).</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 10: PROFESSIONAL CORRECTIONS              -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">10. Professional Corrections — Issues Found in Review</h2>
+
+    <p>These were found by reading the firmware source against the current design document. None of
+    them are hypothetical — each references the exact file and behavior involved.</p>
+
+    <div class="correction-box">
+        <span class="badge badge-critical">Critical</span><strong>#1 — Custom profile persistence silently drops the food-safety temperature floor</strong>
+        <code>DryingProfileManager::saveCustomToPrefs()</code> (in <code>src/DryingProfileManager.cpp</code>)
+        only writes <code>id</code>, <code>label</code>, <code>target_temp</code>, both fan speed percentages,
+        and both duration fields to NVS. It does <strong>not</strong> persist <code>food_category</code> or
+        <code>dry_done_threshold_gm3</code>. On the next boot, <code>loadCustomFromPrefs()</code> replays that
+        saved JSON back through <code>pushCustomProfile()</code> — which sees no <code>food_category</code>
+        field and defaults <code>minAllowedTemp</code> to 35°C, even if the profile was originally created
+        as a meat or fish profile with the 60°C safety floor. A custom meat profile that was correctly
+        validated at ≥60°C when created will silently lose that floor protection after any power cycle —
+        a future edit to the same profile could then be accepted below 60°C without being rejected. The
+        30-minute dry-completion threshold tuning is lost the same way (reverts to the 1.5 g/m³ default).
+        <strong>Fix:</strong> persist <code>food_category</code> (or store <code>min_allowed_temp</code> directly)
+        and <code>dry_done_threshold_gm3</code> in the JSON written by <code>saveCustomToPrefs()</code>, so the
+        round-trip through <code>pushCustomProfile()</code> reconstructs the original values.
+    </div>
+
+    <div class="correction-box">
+        <span class="badge badge-gap">Gap</span><strong>#2 — Two-relay heater design not yet reflected in firmware</strong>
+        Covered in full in Section 4. Flagged again here because it's the single most consequential
+        gap in this review — building the electrical harness from the design document alone, without
+        this guide, would leave the right-side heater unconnected to anything controllable.
+    </div>
+
+    <div class="correction-box">
+        <span class="badge badge-note">Note</span><strong>#3 — Fan speed percentages are inert under the currently active wiring backend</strong>
+        <code>DryingProfiles.h</code> defines meaningfully different fan speeds per food type (e.g.
+        fruit 60%/50%, meat/fish 80%/65%). But <code>Config.h</code> has <code>FAN_WIRING_RELAY</code> active,
+        and under that backend <code>FanController::setFan1Speed()</code> treats any percentage &gt;0 as
+        simply "relay closed" (full ON) — there is no partial speed. Every profile's exhaust fan
+        therefore runs at 100% regardless of its specified percentage; the value is stored and reported
+        in telemetry but has no physical effect. This isn't unsafe (full-speed exhaust is fine), but an
+        operator adjusting the fan-speed slider in the app for the exhaust fan will see no change,
+        which will look like a bug from the outside. <strong>Fix (optional):</strong> either document this
+        limitation in the app's UI, or switch to <code>FAN_WIRING_2PIN_MOSFET</code> if true variable-speed
+        exhaust control is wanted — that requires different physical wiring (MOSFET low-side switch
+        instead of a relay), so it's a wiring decision, not just a firmware flag.
+    </div>
+
+    <div class="correction-box">
+        <span class="badge badge-gap">Gap</span><strong>#4 — No firmware-level supervision of the heater units' own integrated fans</strong>
+        Each heater+fan combo unit's internal fan is wired across the same relay contact as its heating
+        element — one electrical circuit, with no separate feedback line to the ESP32.
+        <code>FanController</code>'s stall detection only exists under <code>FAN_WIRING_4PIN_PWM_TACH</code>
+        and only monitors the standalone exhaust fan (Fan1/Fan2 in firmware terms) — it has no visibility
+        into either heater unit's internal fan at all. If a heater unit's internal fan seized while its
+        heating element stayed powered, firmware cannot detect it. The only backstops are the per-unit
+        hardware thermal fuse (Design Doc §6/9) and whatever self-limiting behavior the heating element
+        itself has. <strong>Action, not a code fix:</strong> before purchasing, confirm the heater element is
+        genuinely PTC ceramic (resistance rises steeply with temperature, capping power draw even without
+        airflow) rather than a plain resistive/nichrome element, which has no such self-limiting behavior
+        and would depend entirely on the thermal fuse. Do not omit the per-unit thermal fuse under any
+        circumstances.
+    </div>
+
+    <div class="correction-box">
+        <span class="badge badge-note">Note</span><strong>#5 — Shared thermal-fuse sense line loses per-unit diagnostics</strong>
+        Wiring both units' fuse sense contacts in series into the single GPIO34 (Section 6) is correct
+        and sufficient for safety — either trip is detected. What it doesn't give you is <em>which</em>
+        unit tripped; <code>ALERT_THERMAL_FUSE_TRIPPED</code> in telemetry can't distinguish left from
+        right. If per-unit diagnostics matter to you, this requires a second GPIO input and a firmware
+        change to add a second checked sense line — a nice-to-have, not a safety requirement.
+    </div>
+
+    <div class="correction-box">
+        <span class="badge badge-note">Note</span><strong>#6 — GPIO18 "Fan2" is an intentional, currently-unused stub</strong>
+        <code>Config.h</code> and <code>FanController</code> both reserve a second fan channel
+        (<code>PIN_FAN2_PWM = GPIO18</code>) "if a second fan is added later" — there is no second fan in
+        the current design (only one exhaust fan exists). This is not a bug, but it's worth stating
+        plainly in the BOM/wiring context: leave GPIO18 unconnected. It defaults to OFF at boot and stays
+        that way unless something is deliberately wired to it.
+    </div>
+
+    <div class="correction-box">
+        <span class="badge badge-note">Note</span><strong>#7 — Stale comment in <code>FanController.h</code></strong>
+        The header comment reads "Fan 1 (intake / circulation) MUST be running whenever the heater is
+        on," but Fan1 is actually the standalone <strong>exhaust</strong> fan (confirmed by
+        <code>Config.h</code>'s pin comment, Design Doc §7/§9/§10, and <code>FanController.cpp</code>'s own
+        boot log string, <code>"(fan1 exhaust)"</code>). The underlying stall-detection safety logic is
+        reasonable regardless (a stalled exhaust fan while the heater runs is still a real hazard —
+        trapped hot, humid air), but the comment itself is misleading and should be corrected so a future
+        maintainer doesn't conclude Fan1 is somehow upstream of, or integrated with, the heater units.
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 11: MAINTENANCE & TROUBLESHOOTING         -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">11. Maintenance &amp; Troubleshooting</h2>
+
+    <p>Mechanical maintenance schedule (mesh cleaning, seal inspection, sensor recalibration) is in
+    Design Document §11. Firmware/electrical troubleshooting:</p>
+
+    <table>
+        <thead><tr><th>Symptom</th><th>Likely cause</th><th>What to check</th></tr></thead>
+        <tr><td>Captive portal never appears on first boot</td><td>Stale WiFi credentials from a previous flash, or portal timeout (180s) already elapsed</td><td>Hold BOOT button 5s for factory reset; watch serial log within the first 3 minutes of boot</td></tr>
+        <tr><td>WiFi connects but MQTT never does</td><td>Wrong broker host/port, or broker unreachable from your network</td><td>Check serial log for <code>rc=</code> connect error codes; confirm broker reachability separately (e.g. a desktop MQTT client)</td></tr>
+        <tr><td>DHT22 readings show as null/NaN in telemetry</td><td>Missing pull-up resistor, bad wiring, or sensor needs &gt;2s between reads</td><td>Confirm 10kΩ pull-up present; check serial log for "read failed" messages and consecutive-failure count</td></tr>
+        <tr><td>Heater relay chatters or won't hold state</td><td>Missing common ground between ESP32 and relay module's 12V side</td><td>Verify a shared ground reference across both power domains</td></tr>
+        <tr><td>Heater won't turn on despite a cold chamber</td><td>An unacknowledged overtemp latch, an active sensor fault, <code>heaterForceOff</code> left set, or <code>cycle_state</code> not <code>RUNNING</code></td><td>Check <code>alerts_active</code> and <code>cycle_state</code> in telemetry before assuming a wiring fault</td></tr>
+        <tr><td>Fan speed slider in the app has no visible effect on the exhaust fan</td><td>Expected under the current <code>FAN_WIRING_RELAY</code> backend</td><td>See Section 10, finding #3 — not a fault</td></tr>
+        <tr><td>Factory reset button doesn't do anything</td><td>Button needs a full 5-second hold; a brief press is ignored by design</td><td>Watch serial log for the hold-timer countdown behavior</td></tr>
+    </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  SECTION 12: APPENDIX                               -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="section page-break">
+    <h2 class="section-title">12. Appendix — GPIO Map, MQTT Schema, Key Constants</h2>
+
+    <h3>Key Config.h constants</h3>
+    <table>
+        <thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+        <tr><td><code>OVERTEMP_CUTOFF_C</code></td><td>85.0°C</td><td>Firmware hard cutoff (Safety Layer 2)</td></tr>
+        <tr><td><code>OVERTEMP_RECOVERY_MARGIN</code></td><td>5.0°C</td><td>Chamber must drop to target+margin before an ack can clear the latch</td></tr>
+        <tr><td><code>SENSOR_FAULT_THRESHOLD</code></td><td>3</td><td>Consecutive failed DHT22 reads before a fault is flagged</td></tr>
+        <tr><td><code>HEATER_HYSTERESIS_C</code></td><td>1.5°C</td><td>Band width around target temp before switching state</td></tr>
+        <tr><td><code>DRY_COMPLETE_HOLD_MS</code></td><td>30 min</td><td>ΔAH must hold below the profile threshold this long before auto-completing</td></tr>
+        <tr><td><code>INTERVAL_SENSOR_MS</code></td><td>2.5 s</td><td>DHT22 read cadence (hardware minimum ~2s)</td></tr>
+        <tr><td><code>INTERVAL_TELEMETRY_MS</code></td><td>30 s</td><td>Periodic telemetry publish cadence</td></tr>
+        <tr><td><code>VBAT_DIVIDER_RATIO</code></td><td>4.704</td><td>(100kΩ+27kΩ)/27kΩ — battery voltage scale factor</td></tr>
+        <tr><td><code>MAX_CUSTOM_PROFILES</code></td><td>5</td><td><code>custom_0</code>…<code>custom_4</code> storage slots</td></tr>
+    </table>
+
+    <h3>MQTT topic schema</h3>
+    <table>
+        <thead><tr><th>Topic</th><th>Direction</th><th>Purpose</th></tr></thead>
+        <tr><td><code>devices/{MAC}/status</code></td><td>Device → Broker</td><td>online / offline (LWT), retained</td></tr>
+        <tr><td><code>devices/{MAC}/announce</code></td><td>Device → Broker</td><td>Capabilities, firmware version, IP — retained</td></tr>
+        <tr><td><code>devices/{MAC}/telemetry</code></td><td>Device → Broker</td><td>Full sensor + state snapshot every 30s + on-change</td></tr>
+        <tr><td><code>devices/{MAC}/alerts</code></td><td>Device → Broker</td><td>Alert raised / cleared events</td></tr>
+        <tr><td><code>devices/{MAC}/command</code></td><td>App → Device</td><td>start / pause / stop / fan mode / ack alerts</td></tr>
+        <tr><td><code>devices/{MAC}/config</code></td><td>App → Device</td><td>Broker settings, custom profiles (auth-token gated)</td></tr>
+    </table>
+
+    <h3>Status LED patterns</h3>
+    <table>
+        <thead><tr><th>Pattern</th><th>Meaning</th></tr></thead>
+        <tr><td>Slow blink (1 Hz)</td><td>Connecting to WiFi / MQTT</td></tr>
+        <tr><td>Fast blink (5 Hz)</td><td>Active alert (overtemp, sensor fault, stall)</td></tr>
+        <tr><td>Heartbeat (brief flash every 3s)</td><td>Fully connected, cycle running normally</td></tr>
+        <tr><td>Double blink every 2s</td><td>Connected, idle (no active cycle)</td></tr>
+        <tr><td>Solid on</td><td>Captive portal / AP mode active</td></tr>
+    </table>
+
+    <h3>Built-in drying profiles</h3>
+    <table>
+        <thead><tr><th>ID</th><th>Target</th><th>Min floor</th><th>Fan1/Fan2 default</th><th>Dry-done ΔAH</th></tr></thead>
+        <tr><td><code>fruit</code></td><td>57.5°C</td><td>35°C</td><td>60% / 50%</td><td>2.0 g/m³</td></tr>
+        <tr><td><code>vegetable</code></td><td>52.5°C</td><td>35°C</td><td>55% / 45%</td><td>1.5 g/m³</td></tr>
+        <tr><td><code>meat</code></td><td>65.0°C</td><td>60°C</td><td>80% / 65%</td><td>1.0 g/m³</td></tr>
+        <tr><td><code>fish</code></td><td>68.0°C</td><td>60°C</td><td>80% / 65%</td><td>0.8 g/m³</td></tr>
+    </table>
+    <p><em>Fan1/Fan2 defaults are stored and reported regardless of wiring backend, but only have a
+    variable-speed effect under <code>FAN_WIRING_2PIN_MOSFET</code> or <code>FAN_WIRING_4PIN_PWM_TACH</code>
+    — see Section 10, finding #3.</em></p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--  FOOTER                                            -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="footer">
+    Solar Food Dryer &nbsp;·&nbsp; Build &amp; Commissioning Guide &nbsp;·&nbsp; Version 1.0 &nbsp;·&nbsp; July 2026<br>
+    Companion to Food_Dryer_Design_Document.html &nbsp;·&nbsp; ESP32 / PlatformIO / Arduino &nbsp;·&nbsp; 12V DC System &nbsp;·&nbsp; MQTT Connectivity
+</div>
+
+</body>
+</html>
