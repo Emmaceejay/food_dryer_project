@@ -96,7 +96,6 @@ void MqttManager::publishAlert(const DryerState& state, uint8_t alertBit, bool r
         case ALERT_SENSOR_FAULT_CHAMBER:  alertName = "sensor_fault_chamber";  break;
         case ALERT_SENSOR_FAULT_INLET:    alertName = "sensor_fault_inlet";    break;
         case ALERT_FAN_STALL_FAN1:        alertName = "fan_stall_fan1";        break;
-        case ALERT_FAN_STALL_FAN2:        alertName = "fan_stall_fan2";        break;
         case ALERT_RESUMED_AFTER_RESTART: alertName = "resumed_after_restart"; break;
         case ALERT_THERMAL_FUSE_TRIPPED:  alertName = "thermal_fuse_tripped";  break;
         case ALERT_DRY_COMPLETE:          alertName = "dry_complete";           break;
@@ -164,12 +163,12 @@ void MqttManager::publishAnnounce(const DryerState& state) {
 
     JsonArray caps = doc["capabilities"].to<JsonArray>();
     caps.add("dual_temp_humidity_sensor");
-    caps.add("dual_fan_pwm");
+    caps.add("exhaust_fan_pwm");
 #ifdef FAN_WIRING_4PIN_PWM_TACH
     caps.add("fan_tach_fan1");
-    caps.add("fan_tach_fan2");
 #endif
-    caps.add("heater_relay");
+    caps.add("dual_heater_channels");
+    caps.add("heat_phase_boost_maintain");
     caps.add("battery_voltage_sensor");
     caps.add("drying_profiles");
     caps.add("cycle_management");
@@ -190,11 +189,12 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     doc["temp_chamber"]     = state.tempChamber;
     doc["humidity_chamber"] = state.humidityChamber;
     doc["fan1_speed_pct"]        = state.fan1SpeedPct;
-    doc["fan2_speed_pct"]        = state.fan2SpeedPct;
     doc["fan1_rpm"]              = state.fan1Rpm;
-    doc["fan2_rpm"]              = state.fan2Rpm;
-    doc["heater_on"]             = state.heaterOn;
-    doc["heater_duty_pct"]       = state.heaterDutyPct;
+    doc["heater1_on"]            = state.heater1On;
+    doc["heater1_duty_pct"]      = state.heater1DutyPct;
+    doc["heater2_on"]            = state.heater2On;
+    doc["heater2_duty_pct"]      = state.heater2DutyPct;
+    doc["heat_phase"]            = heatPhaseStr(state.heatPhase);
     doc["target_temp"]           = state.targetTemp;
     doc["active_profile"]        = state.activeProfile;
     doc["cycle_state"]           = cycleStateStr(state.cycleState);
@@ -218,7 +218,6 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     if (state.alertFlags & ALERT_SENSOR_FAULT_CHAMBER)  active.add("sensor_fault_chamber");
     if (state.alertFlags & ALERT_SENSOR_FAULT_INLET)    active.add("sensor_fault_inlet");
     if (state.alertFlags & ALERT_FAN_STALL_FAN1)        active.add("fan_stall_fan1");
-    if (state.alertFlags & ALERT_FAN_STALL_FAN2)        active.add("fan_stall_fan2");
     if (state.alertFlags & ALERT_RESUMED_AFTER_RESTART) active.add("resumed_after_restart");
     if (state.alertFlags & ALERT_THERMAL_FUSE_TRIPPED)  active.add("thermal_fuse_tripped");
     if (state.alertFlags & ALERT_DRY_COMPLETE)          active.add("dry_complete");
@@ -272,13 +271,6 @@ void MqttManager::parseCommand(const byte* payload, unsigned int length) {
         cmd.setFan1Auto = (mode == "auto");
         if (mode == "manual" && !doc["fan1_speed_pct"].isNull())
             cmd.fan1SpeedPct = doc["fan1_speed_pct"].as<int>();
-    }
-
-    if (!doc["fan2_mode"].isNull()) {
-        String mode = doc["fan2_mode"].as<String>();
-        cmd.setFan2Auto = (mode == "auto");
-        if (mode == "manual" && !doc["fan2_speed_pct"].isNull())
-            cmd.fan2SpeedPct = doc["fan2_speed_pct"].as<int>();
     }
 
     if (!doc["heater_override"].isNull()) {

@@ -49,16 +49,24 @@
 #define PIN_DHT22_INLET       4    // DHT22 #1: inlet / ambient air (10kΩ pull-up to 3.3V)
 #define PIN_DHT22_CHAMBER    16    // DHT22 #2: chamber / exhaust air (10kΩ pull-up to 3.3V)
 
-// Fan relay control pins (shared naming kept so FanController works with
-// all three backends without changing pin numbers)
-#define PIN_FAN1_PWM         17    // Fan 1 relay control (or PWM if using MOSFET/4-wire)
-#define PIN_FAN1_TACH         5    // Fan 1 tach — unused in relay mode
-#define PIN_FAN2_PWM         18    // Fan 2 relay control (or PWM if using MOSFET/4-wire)
-#define PIN_FAN2_TACH        19    // Fan 2 tach — unused in relay mode
+// Exhaust fan relay/PWM control pin (shared naming kept so FanController
+// works with all three backends without changing pin numbers). This is the
+// single, separate exhaust fan that runs continuously through the cycle —
+// it is NOT part of either heater+fan combo unit below.
+#define PIN_FAN1_PWM         17    // Exhaust fan control (or PWM if using MOSFET/4-wire)
+#define PIN_FAN1_TACH         5    // Exhaust fan tach — unused in relay mode
 
-// Heater relay: must match RELAY_ACTIVE_HIGH / RELAY_ACTIVE_LOW above.
-// Use all three relay channels on the same module board for simplicity.
-#define PIN_HEATER_RELAY     23    // Heater relay control
+// Heater relays: must match RELAY_ACTIVE_HIGH / RELAY_ACTIVE_LOW above.
+// Each heater+fan combo unit's integrated fan is wired to the SAME relay as
+// its heating element (single power line per unit) — there is no separate
+// per-unit fan channel to control in firmware.
+// Fixed roles (see main.cpp evaluateHeatPhase()): GPIO23 = power-saver unit,
+// always the one running alone during MAINTAIN; GPIO25 = boost unit, only
+// on during BOOST (initial ramp, or re-engaged if MAINTAIN can't hold band).
+#define PIN_HEATER_RELAY     23    // Power-saver heater+fan unit (left) relay control
+#define PIN_HEATER2_RELAY    25    // Boost heater+fan unit (right) relay control —
+                                   // PROVISIONAL: confirm against board silkscreen
+                                   // before flashing (Design Doc §9/10 caveat).
 
 // Optional: wire the hardware thermal-fuse's status here so firmware
 // can log when the physical fuse trips (the fuse still acts independently).
@@ -73,8 +81,8 @@
 #define PIN_FACTORY_RESET     0    // Onboard BOOT button (active LOW, internal pull-up)
 
 // ── LEDC (PWM) channels and frequencies ─────────────────────────────
+// Single channel — only the exhaust fan (PIN_FAN1_PWM) uses LEDC PWM.
 #define LEDC_CH_FAN1          0
-#define LEDC_CH_FAN2          1
 #define LEDC_RESOLUTION       8           // bits → duty 0-255
 #define LEDC_FREQ_2WIRE    1000U          // Hz  — for 2-wire MOSFET fans
 #define LEDC_FREQ_4WIRE   25000U          // Hz  — ATX 4-wire standard
@@ -90,6 +98,10 @@
 // ── Heater hysteresis band ───────────────────────────────────────────
 // Heater ON when chamber < (target − BAND), OFF when > (target + BAND).
 // ±1.5°C is wide enough to avoid relay chatter, tight enough for food safety.
+// Serves double duty in the BOOST/MAINTAIN heat-phase state machine
+// (see main.cpp evaluateHeatPhase()): (1) the trigger for MAINTAIN to fall
+// back to BOOST when the power-saver unit alone can't hold target − BAND,
+// and (2) the power-saver unit's own on/off band while in MAINTAIN.
 #define HEATER_HYSTERESIS_C     1.5f   // °C
 
 // ── Drying completion detection ───────────────────────────────────────

@@ -86,16 +86,13 @@ void SafetyMonitor::checkSensorFault(DryerState& state, HeaterController& heater
 
 void SafetyMonitor::checkFanStall(DryerState& state, HeaterController& heater, FanController& fans) {
 #ifdef FAN_WIRING_4PIN_PWM_TACH
-    // Fan1 stall while heater is on → cut heater (fire/localised-overheat risk)
-    if (state.heaterOn && fans.isFan1Stalled()) {
+    // Exhaust fan stall while either heater channel is on → cut both heaters
+    // (fire/localised-overheat risk)
+    if ((state.heater1On || state.heater2On) && fans.isFan1Stalled()) {
         state.alertFlags |= ALERT_FAN_STALL_FAN1;
         if (_heaterPermitted) {
-            cutHeater(heater, "FAN1_STALL");
+            cutHeater(heater, "EXHAUST_FAN_STALL");
         }
-    }
-    // Fan2 stall → alert only (lower severity — exhaust)
-    if (fans.isFan2Stalled()) {
-        state.alertFlags |= ALERT_FAN_STALL_FAN2;
     }
 #else
     // 2-wire mode: no RPM feedback, stall detection not available

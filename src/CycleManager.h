@@ -35,7 +35,7 @@
 //
 // When the hold expires the cycle auto-completes (COMPLETED state) and
 // ALERT_DRY_COMPLETE is raised in alertFlags for the app to notify the
-// operator.  The heater stops because evaluateHysteresis() gates on
+// operator.  The heaters stop because evaluateHeatPhase() gates on
 // cycleState == RUNNING — no special heater-cut path needed.
 
 class CycleManager {

@@ -18,8 +18,7 @@ struct DryingProfile {
     const char* humidityBehavior;  // Descriptive enum for app UI
     uint16_t    durationMinHours;  // Typical lower bound (informational)
     uint16_t    durationMaxHours;  // Typical upper bound (informational)
-    uint8_t     fan1DefaultPct;    // Fan 1 auto-mode speed (0-100%)
-    uint8_t     fan2DefaultPct;    // Fan 2 auto-mode speed (0-100%)
+    uint8_t     fan1DefaultPct;    // Exhaust fan auto-mode speed (0-100%)
     bool        isBuiltIn;         // false for custom profiles
     float       minAllowedTemp;    // FOOD SAFETY: custom profiles for this
                                    // category cannot go below this floor
@@ -48,11 +47,11 @@ static const DryingProfile BUILTIN_PROFILES[] = {
     //   All thresholds assume good airflow and properly sliced food.
     //   Calibrate against actual weight-loss measurements on first batches.
     //
-    //  id           label           temp    humidity         dur   dur  f1   f2  builtin  minTemp  dryThresh(g/m³)
-    {  "fruit",     "Fruit",         57.5f, "decreasing",     6,   12,  60,  50,  true,   35.0f,   2.0f },
-    {  "vegetable", "Vegetable",     52.5f, "decreasing",     4,   10,  55,  45,  true,   35.0f,   1.5f },
-    {  "meat",      "Meat / Jerky",  65.0f, "decreasing",     6,   10,  80,  65,  true,   60.0f,   1.0f },
-    {  "fish",      "Fish",          68.0f, "decreasing",     6,   12,  80,  65,  true,   60.0f,   0.8f }
+    //  id           label           temp    humidity         dur   dur  f1   builtin  minTemp  dryThresh(g/m³)
+    {  "fruit",     "Fruit",         57.5f, "decreasing",     6,   12,  60,  true,   35.0f,   2.0f },
+    {  "vegetable", "Vegetable",     52.5f, "decreasing",     4,   10,  55,  true,   35.0f,   1.5f },
+    {  "meat",      "Meat / Jerky",  65.0f, "decreasing",     6,   10,  80,  true,   60.0f,   1.0f },
+    {  "fish",      "Fish",          68.0f, "decreasing",     6,   12,  80,  true,   60.0f,   0.8f }
 };
 
 static const uint8_t BUILTIN_PROFILE_COUNT =

@@ -275,13 +275,12 @@
 <div class="cover">
     <div class="label">Build &amp; Commissioning Guide</div>
     <h1>🛠️ Solar Food Dryer</h1>
-    <h2>Bill of Materials · Electrical Assembly · Firmware · Commissioning · Professional Corrections</h2>
+    <h2>Bill of Materials · Electrical Assembly · Firmware · Commissioning · Known Limitations</h2>
     <div class="rule"></div>
     <p class="description">
         The execution companion to the housing/airflow design document. This guide
         takes an engineer from a parts list to a fully wired, flashed, and
-        commissioned unit — and documents every gap found between the current
-        design and the current firmware so nothing is built into a dead end.
+        commissioned unit.
     </p>
     <div class="rule"></div>
     <div class="meta">
@@ -302,13 +301,13 @@
         <li>Purpose &amp; How to Use This Guide</li>
         <li>System Architecture Overview</li>
         <li>Bill of Materials</li>
-        <li>Required Firmware Change Before Wiring Two Heater Relays</li>
+        <li>Firmware: Independent Power-Saver / Boost Heater Control</li>
         <li>Firmware Build, Configuration &amp; Flashing</li>
         <li>Electrical Wiring &amp; Relay Assembly</li>
         <li>Mechanical Assembly (Cross-Reference)</li>
         <li>Commissioning &amp; Safety-Layer Verification</li>
         <li>Operating a Batch — MQTT Command Reference</li>
-        <li>Professional Corrections — Issues Found in Review</li>
+        <li>Known Limitations &amp; Optional Improvements</li>
         <li>Maintenance &amp; Troubleshooting</li>
         <li>Appendix — GPIO Map, MQTT Schema, Key Constants</li>
     </ol>
@@ -330,17 +329,7 @@
         plan, and a candid list of gaps found between the current design and the current firmware.</li>
     </ul>
 
-    <div class="correction-box">
-        <strong>Read this before you buy or wire anything</strong>
-        Section 4 documents a real gap: the design now specifies <strong>two independent heater relays</strong>
-        (one per side-mounted heater unit), but the firmware as it stands today only drives
-        <strong>one</strong> relay. Building the electrical harness exactly as the design document describes,
-        without first making the firmware change in Section 4, will leave the right-side heater unit
-        permanently unwired to anything the ESP32 can control. This is flagged here, at the very top,
-        on purpose.
-    </div>
-
-    <p>Follow the sections in order the first time through: BOM → firmware change → firmware
+    <p>Follow the sections in order the first time through: BOM → firmware → firmware
     flash → electrical wiring → mechanical assembly → commissioning. Sections 10–12 are reference
     material to come back to throughout the build and afterward during operation.</p>
 </div>
@@ -368,8 +357,8 @@
                     │   fuse    │ │   fuse   │        │
                     └─────┬─────┘ └────┬─────┘        │
                           │ relay      │ relay         │ relay
-                          │ GPIO23     │ GPIO25 (TBD,   │ GPIO17
-                          │            │ see Section 4) │
+                          │ GPIO23     │ GPIO25        │ GPIO17
+                          │(power-saver)│  (boost)     │
                     ┌─────▼────────────▼────────────────▼──────┐
                     │              ESP32 (upesy_wroom)          │
                     │  SafetyMonitor → HeaterController → GPIO  │
@@ -380,17 +369,17 @@
                     └────────────────────────────────────────────┘
     </pre>
 
-    <h3>Three Safety Layers (unchanged by the heater redesign)</h3>
+    <h3>Three Safety Layers</h3>
     <table>
         <thead><tr><th>Layer</th><th>Type</th><th>Behaviour</th></tr></thead>
         <tr><td><strong>1 — Hardware</strong></td><td>Physical thermal fuse, one per heater unit</td><td>Trips at 95–105°C, cuts that unit's 12V feed permanently. Works even with the ESP32 dead or unplugged.</td></tr>
-        <tr><td><strong>2 — Firmware overtemp</strong></td><td><code>SafetyMonitor</code></td><td>85°C chamber cutoff — latches the heater relay(s) off until temp recovers <em>and</em> the operator acknowledges.</td></tr>
-        <tr><td><strong>3 — Two-gate design</strong></td><td><code>HeaterController</code></td><td>Relay only goes HIGH when SafetyMonitor's permission gate <em>and</em> the hysteresis "want heat" gate are both true.</td></tr>
+        <tr><td><strong>2 — Firmware overtemp</strong></td><td><code>SafetyMonitor</code></td><td>85°C chamber cutoff — latches both heater relays off until temp recovers <em>and</em> the operator acknowledges.</td></tr>
+        <tr><td><strong>3 — Two-gate design</strong></td><td><code>HeaterController</code></td><td>Each relay only goes HIGH when SafetyMonitor's shared permission gate <em>and</em> that channel's own heat-phase "want heat" gate are both true.</td></tr>
     </table>
 
     <p>Full detail on all five firmware safety layers (including sensor-fault and watchdog) is in
-    Design Document Section 10. Nothing about those layers changes in this guide — Section 4 only
-    adds a second GPIO output that both gates must also apply to.</p>
+    Design Document Section 10. Both heater relay channels are cut together by the same
+    <code>SafetyMonitor</code> permission gate described there.</p>
 </div>
 
 <!-- ═══════════════════════════════════════════════════ -->
@@ -413,7 +402,7 @@
     <h3>Heating &amp; Airflow</h3>
     <table>
         <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
-        <tr><td>12V DC combo heater+fan unit</td><td>2</td><td>Dual-element, ~80×80mm face, ≈200W in service per unit (300W max, unused). <strong>Confirm the heating element is genuinely PTC ceramic (self-limiting) before purchase</strong> — see Section 10, finding #4.</td><td>Design Doc §6. One switch/element per unit wired to its relay; second switch physically disconnected.</td></tr>
+        <tr><td>12V DC combo heater+fan unit</td><td>2</td><td>Dual-element, ~80×80mm face, ≈200W in service per unit (300W max, unused). <strong>Confirm the heating element is genuinely PTC ceramic (self-limiting) before purchase</strong> — see Section 10, finding #3.</td><td>Design Doc §6. One switch/element per unit wired to its relay; second switch physically disconnected.</td></tr>
         <tr><td>Hardware thermal fuse / cutoff</td><td>2</td><td>95–105°C trip, rated for the heater unit's current (≥16.7A)</td><td>One per heater unit, in series with its 12V feed. Wiring detail in Section 6.</td></tr>
         <tr><td>Standalone exhaust fan</td><td>1</td><td>12V, 2-wire (matches active <code>FAN_WIRING_RELAY</code> backend)</td><td>Design Doc §7. Top-center roof mount.</td></tr>
         <tr><td>Duct hose (fresh-air intake)</td><td>2</td><td>Sized to ≥ heater unit's fan opening diameter (confirm actual CFM spec)</td><td>Design Doc §5</td></tr>
@@ -424,7 +413,7 @@
     <h3>Electrical</h3>
     <table>
         <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
-        <tr><td>Relay module</td><td>1</td><td>4-channel, ≥20A per channel, 12V coil, opto-isolated inputs</td><td>Channels: left heater, right heater, exhaust fan, spare (unused Fan2 stub — see Section 10 finding #6). A 3-channel module is sufficient if you don't populate the spare.</td></tr>
+        <tr><td>Relay module</td><td>1</td><td>3-channel, ≥20A per channel, 12V coil, opto-isolated inputs</td><td>Exactly 3 channels needed: left heater (power-saver unit), right heater (boost unit), exhaust fan. There is no separate fan2 channel — each heater+fan combo unit's integrated fan shares its unit's relay.</td></tr>
         <tr><td>Silicone wire, 2.5mm²</td><td>as needed</td><td>Heat-resistant, rated ≥12V/20A</td><td>Both heater relay channels (Design Doc §6 spec table)</td></tr>
         <tr><td>Silicone wire, lighter gauge</td><td>as needed</td><td>Rated for exhaust fan current + all signal wiring</td><td>Exhaust fan, DHT22 signal lines, thermal-fuse sense lines</td></tr>
         <tr><td>Main fuse/breaker</td><td>1</td><td>Sized to total system draw (see sizing note below)</td><td>Upstream of the 12V distribution bus, not a substitute for the per-heater thermal fuses</td></tr>
@@ -454,75 +443,49 @@
 <!--  SECTION 4: FIRMWARE GAP                           -->
 <!-- ═══════════════════════════════════════════════════ -->
 <div class="section page-break">
-    <h2 class="section-title">4. Required Firmware Change Before Wiring Two Heater Relays</h2>
+    <h2 class="section-title">4. Firmware: Independent Power-Saver / Boost Heater Control</h2>
 
-    <div class="danger-box">
-        <strong>⚠️ Do this before you wire the right-side heater unit</strong>
-        As of this writing, <code>include/Config.h</code> defines exactly one heater relay pin
-        (<code>PIN_HEATER_RELAY = GPIO23</code>), and <code>HeaterController</code> drives only that
-        one pin. The design document's Section 6/9/10 already specify a second, independent relay
-        (provisionally GPIO25) for the right-side unit. That second channel does not exist in the
-        firmware yet. This section specifies exactly what to add — implementing it is a small,
-        well-contained change, not a redesign.
-    </div>
-
-    <h3>Why one logical decision, two physical relays</h3>
-    <p>Both heater units warm the <em>same</em> chamber, sensed by the <em>same</em> chamber DHT22, through
-    the <em>same</em> hysteresis calculation in <code>main.cpp</code>'s <code>evaluateHysteresis()</code>.
-    There is no scenario where the two heaters should ever want different things — the only reason
-    they're on separate relays at all is <strong>current capacity</strong> (Design Doc §6: each relay
-    only needs to carry one unit's ≈16.7A, instead of one relay carrying both at ≈33.3A). That means
-    the correct fix is <strong>not</strong> two independent <code>HeaterController</code> instances with
-    duplicated safety-gate logic — it's one controller that drives two GPIO outputs together from
-    one set of gates.</p>
-
-    <h3>Specific changes required</h3>
-    <table>
-        <thead><tr><th>File</th><th>Change</th></tr></thead>
-        <tr>
-            <td><code>include/Config.h</code></td>
-            <td>Add a second pin definition, e.g. <code>#define PIN_HEATER_RELAY_RIGHT 25</code>
-            (GPIO25 — not a strapping pin, safe as a plain digital output on ESP32-WROOM; confirm
-            against your specific board's silkscreen before committing). Update the existing
-            <code>PIN_HEATER_RELAY</code> comment to clarify it now drives the <em>left</em> unit only.</td>
-        </tr>
-        <tr>
-            <td><code>src/HeaterController.h</code> / <code>.cpp</code></td>
-            <td><code>init()</code>: set both pins <code>OUTPUT</code> and both to <code>RELAY_OFF_LEVEL</code>
-            at boot. <code>driveGpio()</code>: write <code>on ? RELAY_ON_LEVEL : RELAY_OFF_LEVEL</code> to
-            <em>both</em> pins together, in the same call. No other logic in this class needs to change —
-            <code>_controlEnabled</code>, <code>_targetOn</code>, <code>_actualOn</code>, and the duty-cycle
-            tracking all stay exactly as they are, since both channels are always driven identically.</td>
-        </tr>
-        <tr>
-            <td><code>src/SafetyMonitor.cpp</code></td>
-            <td>No logic change needed — it already calls <code>heater.setControlEnabled()</code> on the
-            single <code>HeaterController</code> instance, which will now gate both relays. Update the
-            log strings and comments that currently say "both PTC units" / "GPIO23" to reflect two
-            independently-wired but jointly-controlled relays.</td>
-        </tr>
-        <tr>
-            <td>Design Document §10 (already written)</td>
-            <td>Already anticipates this exact split (GPIO23 left / GPIO25 right, both ≥20A). No
-            further doc changes needed once the firmware catches up — just remove the "TBD" once
-            GPIO25 is confirmed against your board.</td>
-        </tr>
-    </table>
+    <p>The two heater+fan combo units are driven independently by firmware, so the chamber can be
+    held at temperature using only one unit's power draw once it's up to heat. Both units warm the
+    <em>same</em> chamber, sensed by the <em>same</em> chamber DHT22, and both are cut together the
+    instant <code>SafetyMonitor</code> detects an overtemp, chamber-sensor fault, or exhaust-fan
+    stall — there is one shared permission gate for both relays, so a safety cutoff always affects
+    both units simultaneously. Each channel otherwise has its own independent on/off target, driven
+    by a BOOST/MAINTAIN state machine in <code>main.cpp</code>'s <code>evaluateHeatPhase()</code>:</p>
+    <ul>
+        <li><strong>BOOST</strong> — both units run together. Active at cycle start (fast ramp to
+        target), and again any time the chamber drifts more than
+        <code>HEATER_HYSTERESIS_C</code> (±1.5°C) below target while only the power-saver unit
+        is running.</li>
+        <li><strong>MAINTAIN</strong> — entered once the chamber reaches <code>targetTemp</code>.
+        Only the <strong>power-saver unit</strong> (GPIO23, left) keeps running, cycling on/off
+        within the ±1.5°C hysteresis band to hold temperature steady without exceeding target.
+        The <strong>boost unit</strong> (GPIO25, right) stays off unless MAINTAIN drops back to
+        BOOST.</li>
+    </ul>
+    <p>Unit roles are fixed: the left unit (GPIO23) is always the power-saver, the right unit
+    (GPIO25) is always the boost unit — there is no runtime role-swapping. Neither channel has a
+    public "force on" method — a manual heat request still has to pass through the same
+    SafetyMonitor gate as automatic control.</p>
 
     <div class="warning-box">
-        <strong>Thermal-fuse sense line does not need a code change</strong>
-        Both heater units' hardware thermal fuses can share the existing single <code>PIN_THERMAL_CUTOFF</code>
-        (GPIO34) sense input if their sense contacts are wired in <strong>series</strong> (see Section 6) —
-        no firmware change required for that part. This only affects which unit trips a fuse being
-        indistinguishable in telemetry; see Section 10, finding #5, for the optional upgrade.
+        <strong>Confirm GPIO25 against your board before flashing</strong>
+        GPIO25 is not a strapping pin on ESP32-WROOM and is safe as a plain digital output, but
+        confirm it against your specific board's silkscreen before wiring the boost unit's relay
+        to it.
     </div>
 
-    <p>If you want to bench-test the firmware and one heater unit before building the second relay
-    channel, that's fine — flash as-is, wire only the left unit to the existing GPIO23, and leave the
-    right unit unwired until the change above is made. Do not wire the right unit to GPIO23 in
-    parallel with the left as an interim measure — that recreates the original single-relay,
-    combined-current design the wiring was specifically split to avoid (Design Doc §6, wiring
-    change rationale).</p>
+    <p>Both heater units' hardware thermal fuses can share the existing single
+    <code>PIN_THERMAL_CUTOFF</code> (GPIO34) sense input if their sense contacts are wired in
+    <strong>series</strong> (see Section 6) — this only means a trip can't tell you <em>which</em>
+    unit tripped; see Section 10, finding #4, for the optional per-unit upgrade.</p>
+
+    <p>To bench-test with only one heater unit wired, that's fine — flash as-is, wire only the left
+    (power-saver) unit to GPIO23, and leave the right (boost) unit unwired; MAINTAIN alone will
+    still hold temperature, it just won't reach the fast BOOST ramp. Do not wire the right unit to
+    GPIO23 in parallel with the left as a shortcut — that combines both units' current draw onto a
+    single relay rated for one (Design Doc §6), and defeats independent power-saver/boost
+    control.</p>
 </div>
 
 <!-- ═══════════════════════════════════════════════════ -->
@@ -544,7 +507,6 @@
         <li>Confirm <code>include/Config.h</code>'s <code>FAN_WIRING_*</code> selection matches your actual
         fan wiring. <code>FAN_WIRING_RELAY</code> is currently active, which matches the standalone
         2-wire exhaust fan in this design — leave it unless your exhaust fan wiring differs.</li>
-        <li>If building the two-heater-relay hardware, apply the Section 4 firmware change first.</li>
         <li>Confirm <code>RELAY_ACTIVE_HIGH</code> / <code>RELAY_ACTIVE_LOW</code> in <code>Config.h</code>
         matches your relay module's actual trigger polarity — wiring the wrong one means relays are
         energized (heater/fan ON) at every boot until <code>setup()</code> runs, which is a brief but
@@ -587,19 +549,18 @@ pio device monitor -b 115200
 <div class="section page-break">
     <h2 class="section-title">6. Electrical Wiring &amp; Relay Assembly</h2>
 
-    <h3>GPIO Pin Map (as currently wired in firmware, plus the Section 4 addition)</h3>
+    <h3>GPIO Pin Map (as currently wired in firmware)</h3>
     <table>
         <thead><tr><th>GPIO</th><th>Direction</th><th>Function</th><th>Notes</th></tr></thead>
         <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
         <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
         <tr><td>GPIO 17</td><td>Output</td><td>Exhaust fan relay</td><td>Active per <code>RELAY_ACTIVE_HIGH/LOW</code>; runs full drying cycle</td></tr>
-        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay</td><td>Exists in firmware today. ≥20A relay.</td></tr>
-        <tr><td>GPIO 25</td><td>Output</td><td>Right heater+fan relay</td><td><strong>Requires the Section 4 firmware change first.</strong> ≥20A relay.</td></tr>
+        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Runs alone during MAINTAIN phase. ≥20A relay.</td></tr>
+        <tr><td>GPIO 25</td><td>Output</td><td>Right heater+fan relay — boost unit</td><td>Only on during BOOST phase (see Section 4). ≥20A relay. Confirm against board silkscreen before flashing.</td></tr>
         <tr><td>GPIO 34</td><td>Input</td><td>Hardware thermal fuse sense (both units, wired in series)</td><td>Input-only ADC1 pin; external pull-up to 3.3V</td></tr>
         <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Via 100kΩ/27kΩ divider only — never connect 12V directly</td></tr>
         <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns per Section 12 appendix</td></tr>
         <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5s to reset</td></tr>
-        <tr><td>GPIO 18</td><td>Output</td><td>"Fan2" relay — <strong>unused stub</strong></td><td>See Section 10, finding #6 — leave unconnected</td></tr>
         <tr><td>GPIO 5</td><td>Input</td><td>Fan tach — reserved, unused</td><td>Only used if you switch to <code>FAN_WIRING_4PIN_PWM_TACH</code></td></tr>
     </table>
 
@@ -608,8 +569,8 @@ pio device monitor -b 115200
         <li>Relay module's logic-side VCC/GND to the ESP32's 3.3V (or 5V, per your module's opto-isolator
         spec) and GND. <strong>Share a common ground</strong> between the ESP32 and the 12V relay side —
         without it, GPIO signals have no reference and relays will chatter or not switch reliably.</li>
-        <li>GPIO23 → left heater relay's trigger input. GPIO25 → right heater relay's trigger input
-        (once Section 4 is implemented). GPIO17 → exhaust fan relay's trigger input.</li>
+        <li>GPIO23 → left (power-saver) heater relay's trigger input. GPIO25 → right (boost) heater
+        relay's trigger input. GPIO17 → exhaust fan relay's trigger input.</li>
         <li>Each relay's COM terminal to the 12V distribution bus (through the main fuse/breaker).</li>
         <li>Each heater relay's NO terminal → that heater unit's "+12V in" leg → <strong>through that
         unit's own physical thermal fuse</strong> → into the unit itself. The fuse sits in series with
@@ -723,9 +684,8 @@ pio device monitor -b 115200
     <ol>
         <li>Connect only the left unit. Trigger heating (e.g. set a target temp above current chamber
         temp) and confirm current draw is close to the expected ≈16.7A at 12V for a ≈200W unit.</li>
-        <li>Repeat for the right unit once Section 4's firmware change and its relay are in place.</li>
-        <li>Never run both units into a single relay in parallel as a shortcut — see Section 4's
-        explicit warning against this.</li>
+        <li>Repeat for the right unit.</li>
+        <li>Never run both units into a single relay in parallel as a shortcut (see Section 4).</li>
     </ol>
 
     <h3>Stage 4 — Sensor accuracy check</h3>
@@ -747,7 +707,7 @@ pio device monitor -b 115200
         </tr>
         <tr>
             <td>Fan stall detection</td>
-            <td><strong>Not testable as currently wired</strong> — <code>FAN_WIRING_RELAY</code> has no RPM feedback, so this layer is inactive. See Section 10, finding #4.</td>
+            <td><strong>Not testable as currently wired</strong> — <code>FAN_WIRING_RELAY</code> has no RPM feedback, so this layer is inactive. See Section 10, finding #3.</td>
             <td>N/A under the current wiring backend</td>
         </tr>
         <tr>
@@ -783,9 +743,8 @@ pio device monitor -b 115200
         <tr><td><code>cycle_action</code></td><td>string</td><td><code>"start"</code> / <code>"pause"</code> / <code>"resume"</code> / <code>"stop"</code></td></tr>
         <tr><td><code>set_profile</code></td><td>string</td><td>One of <code>fruit</code>, <code>vegetable</code>, <code>meat</code>, <code>fish</code>, or a saved <code>custom_0</code>–<code>custom_4</code></td></tr>
         <tr><td><code>set_target_temp</code></td><td>float</td><td>Overrides the active profile's target temperature</td></tr>
-        <tr><td><code>fan1_mode</code> / <code>fan1_speed_pct</code></td><td>string / int</td><td><code>"auto"</code> or <code>"manual"</code> with a 0–100 speed. <strong>See Section 10, finding #3 — under the current relay-fan wiring, any speed &gt;0 just means full ON.</strong></td></tr>
-        <tr><td><code>fan2_mode</code> / <code>fan2_speed_pct</code></td><td>string / int</td><td>Same shape as fan1 — currently a no-op stub (Section 10, finding #6)</td></tr>
-        <tr><td><code>heater_override</code></td><td>string</td><td><code>"force_off"</code> or <code>"auto"</code> (cancels force-off)</td></tr>
+        <tr><td><code>fan1_mode</code> / <code>fan1_speed_pct</code></td><td>string / int</td><td><code>"auto"</code> or <code>"manual"</code> with a 0–100 speed, for the single exhaust fan. <strong>See Section 10, finding #2 — under the current relay-fan wiring, any speed &gt;0 just means full ON.</strong></td></tr>
+        <tr><td><code>heater_override</code></td><td>string</td><td><code>"force_off"</code> or <code>"auto"</code> (cancels force-off) — applies to both heater channels together</td></tr>
         <tr><td><code>ack_alerts</code></td><td>bool</td><td>Acknowledges the overtemp latch (if temp has recovered) and clears the informational dry-complete alert</td></tr>
     </table>
 
@@ -793,14 +752,17 @@ pio device monitor -b 115200
     <table>
         <thead><tr><th>Field</th><th>Effect</th></tr></thead>
         <tr><td><code>mqtt_host</code>, <code>mqtt_port</code>, <code>mqtt_use_tls</code>, <code>mqtt_user</code>, <code>mqtt_pass</code></td><td>Switch broker — do this to move off the default public HiveMQ broker before real use</td></tr>
-        <tr><td><code>custom_profile</code></td><td>Object with <code>id</code> (<code>custom_0</code>–<code>custom_4</code>), <code>label</code>, <code>target_temp</code>, optional <code>food_category</code> (<code>"meat"</code>/<code>"fish"</code> raises the safety floor to 60°C), fan speeds, durations. <strong>See Section 10, finding #1 — this data does not fully survive a reboot today.</strong></td></tr>
+        <tr><td><code>custom_profile</code></td><td>Object with <code>id</code> (<code>custom_0</code>–<code>custom_4</code>), <code>label</code>, <code>target_temp</code>, optional <code>food_category</code> (<code>"meat"</code>/<code>"fish"</code> raises the safety floor to 60°C), fan speed, durations. <strong>See Section 10, finding #1 — this data does not fully survive a reboot today.</strong></td></tr>
     </table>
 
     <h3>Telemetry (published every 30s + on change, to <code>devices/{MAC}/telemetry</code>)</h3>
     <p>Includes: <code>temp_inlet</code>, <code>humidity_inlet</code>, <code>temp_chamber</code>,
-    <code>humidity_chamber</code>, <code>fan1_speed_pct</code>, <code>fan2_speed_pct</code>,
-    <code>fan1_rpm</code>/<code>fan2_rpm</code> (-1 if not available under the current wiring),
-    <code>heater_on</code>, <code>heater_duty_pct</code>, <code>target_temp</code>, <code>active_profile</code>,
+    <code>humidity_chamber</code>, <code>fan1_speed_pct</code>,
+    <code>fan1_rpm</code> (-1 if not available under the current wiring),
+    <code>heater1_on</code>/<code>heater1_duty_pct</code> (power-saver unit),
+    <code>heater2_on</code>/<code>heater2_duty_pct</code> (boost unit),
+    <code>heat_phase</code> (<code>"boost"</code>/<code>"maintain"</code>),
+    <code>target_temp</code>, <code>active_profile</code>,
     <code>cycle_state</code>, <code>elapsed_sec</code>, <code>estimated_remaining_sec</code>,
     <code>moisture_delta_gm3</code>, <code>dry_progress_pct</code>, <code>battery_voltage</code>,
     <code>wifi_rssi</code>, and <code>alerts_active</code> (array of active alert names).</p>
@@ -810,15 +772,15 @@ pio device monitor -b 115200
 <!--  SECTION 10: PROFESSIONAL CORRECTIONS              -->
 <!-- ═══════════════════════════════════════════════════ -->
 <div class="section page-break">
-    <h2 class="section-title">10. Professional Corrections — Issues Found in Review</h2>
+    <h2 class="section-title">10. Known Limitations &amp; Optional Improvements</h2>
 
-    <p>These were found by reading the firmware source against the current design document. None of
-    them are hypothetical — each references the exact file and behavior involved.</p>
+    <p>Each item below references the exact file and behavior involved, so it can be checked
+    directly against the firmware source.</p>
 
     <div class="correction-box">
         <span class="badge badge-critical">Critical</span><strong>#1 — Custom profile persistence silently drops the food-safety temperature floor</strong>
         <code>DryingProfileManager::saveCustomToPrefs()</code> (in <code>src/DryingProfileManager.cpp</code>)
-        only writes <code>id</code>, <code>label</code>, <code>target_temp</code>, both fan speed percentages,
+        only writes <code>id</code>, <code>label</code>, <code>target_temp</code>, the fan speed percentage,
         and both duration fields to NVS. It does <strong>not</strong> persist <code>food_category</code> or
         <code>dry_done_threshold_gm3</code>. On the next boot, <code>loadCustomFromPrefs()</code> replays that
         saved JSON back through <code>pushCustomProfile()</code> — which sees no <code>food_category</code>
@@ -833,33 +795,25 @@ pio device monitor -b 115200
     </div>
 
     <div class="correction-box">
-        <span class="badge badge-gap">Gap</span><strong>#2 — Two-relay heater design not yet reflected in firmware</strong>
-        Covered in full in Section 4. Flagged again here because it's the single most consequential
-        gap in this review — building the electrical harness from the design document alone, without
-        this guide, would leave the right-side heater unconnected to anything controllable.
+        <span class="badge badge-note">Note</span><strong>#2 — Fan speed percentages are inert under the currently active wiring backend</strong>
+        <code>DryingProfiles.h</code> defines a fan speed per food type. But <code>Config.h</code> has
+        <code>FAN_WIRING_RELAY</code> active, and under that backend <code>FanController::setFan1Speed()</code>
+        treats any percentage &gt;0 as simply "relay closed" (full ON) — there is no partial speed. Every
+        profile's exhaust fan therefore runs at 100% regardless of its specified percentage; the value is
+        stored and reported in telemetry but has no physical effect. This isn't unsafe (full-speed exhaust
+        is fine), but an operator adjusting the fan-speed slider in the app will see no change, which will
+        look like a bug from the outside. <strong>Fix (optional):</strong> either document this limitation
+        in the app's UI, or switch to <code>FAN_WIRING_2PIN_MOSFET</code> if true variable-speed exhaust
+        control is wanted — that requires different physical wiring (MOSFET low-side switch instead of a
+        relay), so it's a wiring decision, not just a firmware flag.
     </div>
 
     <div class="correction-box">
-        <span class="badge badge-note">Note</span><strong>#3 — Fan speed percentages are inert under the currently active wiring backend</strong>
-        <code>DryingProfiles.h</code> defines meaningfully different fan speeds per food type (e.g.
-        fruit 60%/50%, meat/fish 80%/65%). But <code>Config.h</code> has <code>FAN_WIRING_RELAY</code> active,
-        and under that backend <code>FanController::setFan1Speed()</code> treats any percentage &gt;0 as
-        simply "relay closed" (full ON) — there is no partial speed. Every profile's exhaust fan
-        therefore runs at 100% regardless of its specified percentage; the value is stored and reported
-        in telemetry but has no physical effect. This isn't unsafe (full-speed exhaust is fine), but an
-        operator adjusting the fan-speed slider in the app for the exhaust fan will see no change,
-        which will look like a bug from the outside. <strong>Fix (optional):</strong> either document this
-        limitation in the app's UI, or switch to <code>FAN_WIRING_2PIN_MOSFET</code> if true variable-speed
-        exhaust control is wanted — that requires different physical wiring (MOSFET low-side switch
-        instead of a relay), so it's a wiring decision, not just a firmware flag.
-    </div>
-
-    <div class="correction-box">
-        <span class="badge badge-gap">Gap</span><strong>#4 — No firmware-level supervision of the heater units' own integrated fans</strong>
+        <span class="badge badge-gap">Gap</span><strong>#3 — No firmware-level supervision of the heater units' own integrated fans</strong>
         Each heater+fan combo unit's internal fan is wired across the same relay contact as its heating
         element — one electrical circuit, with no separate feedback line to the ESP32.
         <code>FanController</code>'s stall detection only exists under <code>FAN_WIRING_4PIN_PWM_TACH</code>
-        and only monitors the standalone exhaust fan (Fan1/Fan2 in firmware terms) — it has no visibility
+        and only monitors the standalone exhaust fan (Fan1 in firmware terms) — it has no visibility
         into either heater unit's internal fan at all. If a heater unit's internal fan seized while its
         heating element stayed powered, firmware cannot detect it. The only backstops are the per-unit
         hardware thermal fuse (Design Doc §6/9) and whatever self-limiting behavior the heating element
@@ -871,32 +825,12 @@ pio device monitor -b 115200
     </div>
 
     <div class="correction-box">
-        <span class="badge badge-note">Note</span><strong>#5 — Shared thermal-fuse sense line loses per-unit diagnostics</strong>
+        <span class="badge badge-note">Note</span><strong>#4 — Shared thermal-fuse sense line loses per-unit diagnostics</strong>
         Wiring both units' fuse sense contacts in series into the single GPIO34 (Section 6) is correct
         and sufficient for safety — either trip is detected. What it doesn't give you is <em>which</em>
         unit tripped; <code>ALERT_THERMAL_FUSE_TRIPPED</code> in telemetry can't distinguish left from
         right. If per-unit diagnostics matter to you, this requires a second GPIO input and a firmware
         change to add a second checked sense line — a nice-to-have, not a safety requirement.
-    </div>
-
-    <div class="correction-box">
-        <span class="badge badge-note">Note</span><strong>#6 — GPIO18 "Fan2" is an intentional, currently-unused stub</strong>
-        <code>Config.h</code> and <code>FanController</code> both reserve a second fan channel
-        (<code>PIN_FAN2_PWM = GPIO18</code>) "if a second fan is added later" — there is no second fan in
-        the current design (only one exhaust fan exists). This is not a bug, but it's worth stating
-        plainly in the BOM/wiring context: leave GPIO18 unconnected. It defaults to OFF at boot and stays
-        that way unless something is deliberately wired to it.
-    </div>
-
-    <div class="correction-box">
-        <span class="badge badge-note">Note</span><strong>#7 — Stale comment in <code>FanController.h</code></strong>
-        The header comment reads "Fan 1 (intake / circulation) MUST be running whenever the heater is
-        on," but Fan1 is actually the standalone <strong>exhaust</strong> fan (confirmed by
-        <code>Config.h</code>'s pin comment, Design Doc §7/§9/§10, and <code>FanController.cpp</code>'s own
-        boot log string, <code>"(fan1 exhaust)"</code>). The underlying stall-detection safety logic is
-        reasonable regardless (a stalled exhaust fan while the heater runs is still a real hazard —
-        trapped hot, humid air), but the comment itself is misleading and should be corrected so a future
-        maintainer doesn't conclude Fan1 is somehow upstream of, or integrated with, the heater units.
     </div>
 </div>
 
@@ -916,7 +850,7 @@ pio device monitor -b 115200
         <tr><td>DHT22 readings show as null/NaN in telemetry</td><td>Missing pull-up resistor, bad wiring, or sensor needs &gt;2s between reads</td><td>Confirm 10kΩ pull-up present; check serial log for "read failed" messages and consecutive-failure count</td></tr>
         <tr><td>Heater relay chatters or won't hold state</td><td>Missing common ground between ESP32 and relay module's 12V side</td><td>Verify a shared ground reference across both power domains</td></tr>
         <tr><td>Heater won't turn on despite a cold chamber</td><td>An unacknowledged overtemp latch, an active sensor fault, <code>heaterForceOff</code> left set, or <code>cycle_state</code> not <code>RUNNING</code></td><td>Check <code>alerts_active</code> and <code>cycle_state</code> in telemetry before assuming a wiring fault</td></tr>
-        <tr><td>Fan speed slider in the app has no visible effect on the exhaust fan</td><td>Expected under the current <code>FAN_WIRING_RELAY</code> backend</td><td>See Section 10, finding #3 — not a fault</td></tr>
+        <tr><td>Fan speed slider in the app has no visible effect on the exhaust fan</td><td>Expected under the current <code>FAN_WIRING_RELAY</code> backend</td><td>See Section 10, finding #2 — not a fault</td></tr>
         <tr><td>Factory reset button doesn't do anything</td><td>Button needs a full 5-second hold; a brief press is ignored by design</td><td>Watch serial log for the hold-timer countdown behavior</td></tr>
     </table>
 </div>
@@ -964,15 +898,17 @@ pio device monitor -b 115200
 
     <h3>Built-in drying profiles</h3>
     <table>
-        <thead><tr><th>ID</th><th>Target</th><th>Min floor</th><th>Fan1/Fan2 default</th><th>Dry-done ΔAH</th></tr></thead>
-        <tr><td><code>fruit</code></td><td>57.5°C</td><td>35°C</td><td>60% / 50%</td><td>2.0 g/m³</td></tr>
-        <tr><td><code>vegetable</code></td><td>52.5°C</td><td>35°C</td><td>55% / 45%</td><td>1.5 g/m³</td></tr>
-        <tr><td><code>meat</code></td><td>65.0°C</td><td>60°C</td><td>80% / 65%</td><td>1.0 g/m³</td></tr>
-        <tr><td><code>fish</code></td><td>68.0°C</td><td>60°C</td><td>80% / 65%</td><td>0.8 g/m³</td></tr>
+        <thead><tr><th>ID</th><th>Target</th><th>Min floor</th><th>Exhaust fan default</th><th>Dry-done ΔAH</th></tr></thead>
+        <tr><td><code>fruit</code></td><td>57.5°C</td><td>35°C</td><td>60%</td><td>2.0 g/m³</td></tr>
+        <tr><td><code>vegetable</code></td><td>52.5°C</td><td>35°C</td><td>55%</td><td>1.5 g/m³</td></tr>
+        <tr><td><code>meat</code></td><td>65.0°C</td><td>60°C</td><td>80%</td><td>1.0 g/m³</td></tr>
+        <tr><td><code>fish</code></td><td>68.0°C</td><td>60°C</td><td>80%</td><td>0.8 g/m³</td></tr>
     </table>
-    <p><em>Fan1/Fan2 defaults are stored and reported regardless of wiring backend, but only have a
+    <p><em>The exhaust fan default is stored and reported regardless of wiring backend, but only has a
     variable-speed effect under <code>FAN_WIRING_2PIN_MOSFET</code> or <code>FAN_WIRING_4PIN_PWM_TACH</code>
-    — see Section 10, finding #3.</em></p>
+    — see Section 10, finding #2. Both heater+fan combo units are simple on/off relays (no speed
+    control) — their targeting is governed by the BOOST/MAINTAIN state machine in Section 4, not by
+    per-profile fan defaults.</em></p>
 </div>
 
 <!-- ═══════════════════════════════════════════════════ -->

@@ -97,6 +97,7 @@ void CycleManager::start(DryerState& state, ConfigManager& cfg) {
     state.alertFlags       &= ~(ALERT_RESUMED_AFTER_RESTART | ALERT_DRY_COMPLETE);
     state.moistureDeltaGm3  = NAN;
     state.dryProgressPct    = 0;
+    state.heatPhase         = HeatPhase::BOOST;   // fresh batch — both heaters ramp together
 
     cfg.setLastProfileId(state.activeProfile);
     cfg.saveCycleCheckpoint(state);
@@ -133,6 +134,7 @@ void CycleManager::resume(DryerState& state, ConfigManager& cfg) {
     _dryDoneStartMs = 0;
 
     state.cycleState  = CycleState::RUNNING;
+    state.heatPhase    = HeatPhase::BOOST;   // chamber may have cooled while paused/interrupted — re-ramp
     state.alertFlags &= ~ALERT_RESUMED_AFTER_RESTART;
     cfg.saveCycleCheckpoint(state);
     Serial.println("[Cycle] Resumed at " + String(state.elapsedSec) + " s elapsed.");

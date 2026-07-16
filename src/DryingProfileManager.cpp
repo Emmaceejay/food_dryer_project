@@ -33,13 +33,12 @@ bool DryingProfileManager::selectProfile(const String& id, DryerState& state, Fa
     state.activeProfile           = String(found.id);
     state.dryDoneThresholdGm3     = found.dryDoneThresholdGm3;
 
-    // Apply default fan speeds for auto mode
+    // Apply default exhaust fan speed for auto mode
     if (state.fan1Mode == FanMode::AUTO) fans.setFan1Speed(found.fan1DefaultPct);
-    if (state.fan2Mode == FanMode::AUTO) fans.setFan2Speed(found.fan2DefaultPct);
 
-    Serial.printf("[Profile] Active: %s (%.1f°C, fan1=%u%%, fan2=%u%%, dryThreshold=%.2f g/m³)\n",
+    Serial.printf("[Profile] Active: %s (%.1f°C, fan1=%u%%, dryThreshold=%.2f g/m³)\n",
                   found.label, found.targetTemp,
-                  found.fan1DefaultPct, found.fan2DefaultPct,
+                  found.fan1DefaultPct,
                   found.dryDoneThresholdGm3);
     return true;
 }
@@ -94,7 +93,6 @@ bool DryingProfileManager::pushCustomProfile(const String& jsonStr, String& erro
     }
 
     uint8_t fan1Pct = (uint8_t)constrain((int)doc["fan1_speed_pct"] | 70, 0, 100);
-    uint8_t fan2Pct = (uint8_t)constrain((int)doc["fan2_speed_pct"] | 60, 0, 100);
     uint16_t durMin = (uint16_t)(doc["duration_hours_min"] | 4);
     uint16_t durMax = (uint16_t)(doc["duration_hours_max"] | 12);
 
@@ -117,7 +115,6 @@ bool DryingProfileManager::pushCustomProfile(const String& jsonStr, String& erro
         durMin,
         durMax,
         fan1Pct,
-        fan2Pct,
         false,          // isBuiltIn
         minTemp,
         dryThresh
@@ -208,7 +205,6 @@ void DryingProfileManager::saveCustomToPrefs() const {
         doc["label"]            = p.label;
         doc["target_temp"]      = p.targetTemp;
         doc["fan1_speed_pct"]   = p.fan1DefaultPct;
-        doc["fan2_speed_pct"]   = p.fan2DefaultPct;
         doc["duration_hours_min"] = p.durationMinHours;
         doc["duration_hours_max"] = p.durationMaxHours;
 

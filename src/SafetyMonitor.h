@@ -19,8 +19,8 @@
 //       Auto-clears when the sensor recovers (unlike overtemp).
 //
 //  3. Fan-stall detection (4-wire backend only)
-//       Fan1 stalled while heater on → cut heater immediately.
-//       Fan2 stall → alert only (lower severity).
+//       Exhaust fan stalled while either heater channel is on → cut both
+//       heaters immediately (single shared safety gate).
 //
 //  4. Hardware thermal-fuse sense (GPIO 34, optional)
 //       Logs and flags when the physical fuse has tripped.

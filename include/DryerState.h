@@ -17,8 +17,10 @@
 #define ALERT_OVERTEMP               0x01   // Chamber ≥ OVERTEMP_CUTOFF_C
 #define ALERT_SENSOR_FAULT_CHAMBER   0x02   // Chamber DHT22 failed N reads
 #define ALERT_SENSOR_FAULT_INLET     0x04   // Inlet DHT22 failed N reads
-#define ALERT_FAN_STALL_FAN1         0x08   // Fan1 stalled while commanded on (4-wire only)
-#define ALERT_FAN_STALL_FAN2         0x10   // Fan2 stalled while commanded on (4-wire only)
+#define ALERT_FAN_STALL_FAN1         0x08   // Exhaust fan stalled while commanded on (4-wire only)
+                                            // 0x10 — reserved, was ALERT_FAN_STALL_FAN2 (fan2
+                                            // hardware removed; heater+fan combo units no longer
+                                            // have an independently monitorable fan channel)
 #define ALERT_RESUMED_AFTER_RESTART  0x20   // Informational: power-loss recovery
 #define ALERT_THERMAL_FUSE_TRIPPED   0x40   // Physical hardware fuse status (GPIO 34)
 #define ALERT_DRY_COMPLETE           0x80   // Informational: ΔAH held below profile threshold —
@@ -53,6 +55,20 @@ enum class FanMode : uint8_t {
     MANUAL = 1    // App-commanded speed; stays until profile change or reboot
 };
 
+// ── Heat phase (dual heater+fan combo unit state machine) ────────────
+// See main.cpp evaluateHeatPhase(). BOOST = both units on (fast ramp, or
+// recovering because the power-saver unit alone couldn't hold the band).
+// MAINTAIN = only the power-saver unit runs, cycling within the hysteresis
+// band, once the chamber has reached target temperature.
+enum class HeatPhase : uint8_t {
+    BOOST    = 0,
+    MAINTAIN = 1
+};
+
+inline const char* heatPhaseStr(HeatPhase p) {
+    return p == HeatPhase::BOOST ? "boost" : "maintain";
+}
+
 // ── Power-restore behaviour on restart mid-cycle ─────────────────────
 enum class PowerRestoreMode : uint8_t {
     REQUIRE_RESUME = 0,   // Default: heater needs explicit "resume" command
@@ -70,9 +86,7 @@ struct PendingCommand {
     float  setTargetTemp     = -1.0f;   // <0 = not set
     String setProfile        = "";
     int    fan1SpeedPct      = -1;      // <0 = not set
-    int    fan2SpeedPct      = -1;
     bool   setFan1Auto       = false;
-    bool   setFan2Auto       = false;
     bool   heaterForceOff    = false;   // true = force_off override
     bool   heaterAuto        = false;   // true = cancel force_off
     String cycleAction       = "";      // "start"|"pause"|"resume"|"stop"
@@ -97,19 +111,20 @@ struct DryerState {
     float tempChamber      = NAN;
     float humidityChamber  = NAN;
 
-    // Fan state
+    // Fan state (single exhaust fan — heater+fan combo units' integrated
+    // fans are not independently controlled, see HeaterController)
     uint8_t fan1SpeedPct   = 0;
-    uint8_t fan2SpeedPct   = 0;
     int16_t fan1Rpm        = -1;    // -1 = RPM not available (2-wire backend)
-    int16_t fan2Rpm        = -1;
     FanMode fan1Mode       = FanMode::AUTO;
-    FanMode fan2Mode       = FanMode::AUTO;
 
-    // Heater state
-    bool    heaterOn            = false;
-    uint8_t heaterDutyPct       = 0;    // rolling avg over INTERVAL_DUTY_WINDOW_MS
-    bool    heaterForceOff      = false; // app-commanded force-off override
-    bool    heaterControlEnabled = true; // SafetyMonitor permission gate
+    // Heater state — two independent channels, see HeaterController
+    bool    heater1On           = false; // power-saver unit (GPIO23)
+    bool    heater2On           = false; // boost unit (GPIO25)
+    uint8_t heater1DutyPct      = 0;     // rolling avg over INTERVAL_DUTY_WINDOW_MS
+    uint8_t heater2DutyPct      = 0;
+    HeatPhase heatPhase         = HeatPhase::BOOST;
+    bool    heaterForceOff      = false; // app-commanded force-off override, both channels
+    bool    heaterControlEnabled = true; // SafetyMonitor permission gate, both channels
 
     // Control targets (written by DryingProfileManager or command handler)
     float   targetTemp     = 60.0f;

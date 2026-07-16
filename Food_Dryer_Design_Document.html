@@ -423,7 +423,7 @@ PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
       <!-- RIGHT HEATER+FAN unit, bracket-mounted low on inner wall -->
       <rect x="566" y="285" width="88" height="50" fill="#ff6d00" rx="4"/>
       <text x="610" y="302" text-anchor="middle" fill="white" font-size="9" font-weight="bold">HEATER+FAN</text>
-      <text x="610" y="314" text-anchor="middle" fill="white" font-size="9">GPIO25 (TBD)</text>
+      <text x="610" y="314" text-anchor="middle" fill="white" font-size="9">GPIO25</text>
       <text x="610" y="326" text-anchor="middle" fill="white" font-size="8">bracket-mounted, low</text>
       <text x="610" y="345" text-anchor="middle" fill="#0277bd" font-size="8">duct to outside air →</text>
       <!-- Warmed air discharging into the open chamber from each heater, rising by convection -->
@@ -538,7 +538,7 @@ PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
       <rect x="535" y="148" width="130" height="60" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
       <text x="600" y="170" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">RIGHT HEATER+FAN</text>
       <text x="600" y="184" text-anchor="middle" fill="#e65100" font-size="9">bracket-mounted, low</text>
-      <text x="600" y="198" text-anchor="middle" fill="#e65100" font-size="9">GPIO25 relay (TBD)</text>
+      <text x="600" y="198" text-anchor="middle" fill="#e65100" font-size="9">GPIO25 relay</text>
 
       <!-- Arrows: heater+fan units discharge directly into the open chamber -->
       <line x1="80" y1="208" x2="80" y2="252" stroke="#ff6d00" stroke-width="2" marker-end="url(#arrowO3)"/>
@@ -652,9 +652,9 @@ OUTSIDE AMBIENT AIR (fresh, dry)
     single point source gives some cross-mixing:</p>
     <ul>
         <li>Warmed air enters from both sides of the chamber, not from a single point below one tray</li>
-        <li>Construction is dramatically simpler — no sealed box, no perforated divider, no hole-grading math</li>
-        <li>Each unit's intake still draws genuinely fresh air from outside via a duct — the "fresh air in, moist air out, never recirculate" principle is preserved without the old plenum fabrication</li>
-        <li><strong>Trade-off:</strong> heating is not as perfectly even as the old fully-engineered graduated-hole plenum — occasional tray rotation is still good practice, same as most simpler dehydrators</li>
+        <li>Construction is simple — no sealed box, no perforated divider, no hole-grading math</li>
+        <li>Each unit's intake still draws genuinely fresh air from outside via a duct, so the "fresh air in, moist air out, never recirculate" principle holds</li>
+        <li><strong>Trade-off:</strong> heating is not perfectly even across the tray — occasional tray rotation is still good practice, same as most simple dehydrators</li>
     </ul>
 
     <pre>
@@ -675,7 +675,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
     │           ⊕ DHT22-INL (~80mm)                                │
     │                                                               │
     │[HEATER+FAN]  ↑ convection, cross-mixing  [HEATER+FAN]        │
-    │[low, GPIO23] ↑ (no sealed bay)         [low, GPIO25(TBD)]    │
+    │[low, GPIO23] ↑ (no sealed bay)         [low, GPIO25]         │
     │  ▲ duct to outside                       duct to outside ▲   │
     └──┴───────────────────────────────────────────────────────┴───┘
      LEFT wall                660mm CHAMBER                RIGHT wall
@@ -683,9 +683,8 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
     </pre>
 
     <h3>Each Heater's Duct Must Terminate Outside, Not Inside the Housing</h3>
-    <p>The one principle carried over unchanged from the old plenum design: each unit's
-    fan must draw <strong>fresh air from outside the dryer</strong>, never air that is
-    already inside the chamber. The duct from each unit's fan (intake) face passes
+    <p>Each unit's fan must draw <strong>fresh air from outside the dryer</strong>, never air
+    that is already inside the chamber. The duct from each unit's fan (intake) face passes
     through its side wall and terminates in open outside air (or the below-dryer leg
     clearance) — screened against insects and debris, same as the old floor-intake mesh.
     If a duct were left open to the inside of the housing instead, the heater would
@@ -762,7 +761,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
       <!-- RIGHT HEATER+FAN unit — bracket-mounted low against inner wall -->
       <rect x="580" y="763" width="86" height="60" fill="#ff6d00" rx="5" stroke="#bf360c" stroke-width="2"/>
       <text x="623" y="783" text-anchor="middle" fill="white" font-size="9" font-weight="bold">HEATER+FAN</text>
-      <text x="623" y="796" text-anchor="middle" fill="white" font-size="9">GPIO25 relay (TBD)</text>
+      <text x="623" y="796" text-anchor="middle" fill="white" font-size="9">GPIO25 relay</text>
       <text x="623" y="809" text-anchor="middle" fill="white" font-size="8">fan/intake → wall</text>
       <text x="623" y="820" text-anchor="middle" fill="white" font-size="8">output → chamber</text>
       <line x1="666" y1="793" x2="704" y2="793" stroke="#0277bd" stroke-width="2" marker-end="url(#arrowBl)"/>
@@ -827,9 +826,8 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
     <div class="info-box">
         <strong>Sealing the Duct's Wall Penetration</strong><br>
         Wherever the duct passes through the side wall, seal the penetration with high-temp
-        silicone (rated ≥200°C) or a heat-resistant grommet, the same principle used for
-        sealing plenum joints in earlier dryer designs — no gaps that let chamber air leak
-        into the duct path or vice versa.
+        silicone (rated ≥200°C) or a heat-resistant grommet — no gaps that let chamber air
+        leak into the duct path or vice versa.
     </div>
 
     <h3>Protective Guard Grille</h3>
@@ -892,7 +890,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
         <tr><td>Voltage</td><td>12V DC</td></tr>
         <tr><td>Power per unit</td><td>≈200W in service (one switch/element enabled). 300W max available if both elements are enabled — <strong>not used in this design</strong>.</td></tr>
         <tr><td>Wiring — left unit</td><td>Its "200W" switch is replaced by a dedicated relay contact on <strong>GPIO23</strong> (independent channel)</td></tr>
-        <tr><td>Wiring — right unit</td><td>Its "200W" switch is replaced by a dedicated relay contact on a <strong>second, independent channel — provisional GPIO25</strong>, to be confirmed against <code>Config.h</code> during the firmware follow-up (not yet allocated)</td></tr>
+        <tr><td>Wiring — right unit</td><td>Its "200W" switch is replaced by a dedicated relay contact on a <strong>second, independent channel — GPIO25</strong>, allocated in <code>Config.h</code> as <code>PIN_HEATER2_RELAY</code> (confirm against your board's silkscreen before flashing)</td></tr>
         <tr><td>Relay current rating required</td><td>≥20A at 12V per relay — each relay only ever carries one unit's ≈16.7A (200W ÷ 12V)</td></tr>
         <tr><td>Cable to each relay</td><td>Minimum 2.5 mm² silicone-insulated wire (heat-resistant), unchanged per channel</td></tr>
         <tr><td>Mounting</td><td>Stainless L-bracket or shelf, bolted to the inner side wall (see Section 5)</td></tr>
@@ -1048,8 +1046,8 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <tr>
             <td>Right heater + fan unit</td>
             <td>Bracket-mounted inside right side wall, low (~100mm heater mounting zone); fan/intake face toward the wall/duct, heater-core/output face into the chamber</td>
-            <td>GPIO25 (provisional — TBD)</td>
-            <td>Independent relay — controls this unit only, separate from the left unit's relay</td>
+            <td>GPIO25 (confirm against board silkscreen before flashing)</td>
+            <td>Independent relay — this is the "boost" unit, targeted separately from the left "power-saver" unit (GPIO23) by firmware's BOOST/MAINTAIN heat-phase logic</td>
         </tr>
         <tr>
             <td>Exhaust fan (outlet)</td>
@@ -1134,8 +1132,8 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
         <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
         <tr><td>GPIO 17</td><td>Output</td><td>Exhaust fan relay</td><td>Active HIGH default; runs full drying cycle</td></tr>
-        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay</td><td>Active HIGH; independent channel, relay ≥ 20A rated (carries this unit's ≈16.7A only)</td></tr>
-        <tr><td>GPIO 25 (provisional — TBD)</td><td>Output</td><td>Right heater+fan relay</td><td>Active HIGH; independent channel, relay ≥ 20A rated. Pin not yet allocated in <code>Config.h</code> — confirm during firmware follow-up.</td></tr>
+        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Active HIGH; independent channel, relay ≥ 20A rated (carries this unit's ≈16.7A only). Runs alone during MAINTAIN phase.</td></tr>
+        <tr><td>GPIO 25 (confirm against board silkscreen before flashing)</td><td>Output</td><td>Right heater+fan relay — boost unit</td><td>Active HIGH; independent channel, relay ≥ 20A rated. Allocated in <code>Config.h</code> as <code>PIN_HEATER2_RELAY</code>. Only on during BOOST phase.</td></tr>
         <tr><td>GPIO 34</td><td>Input</td><td>Hardware thermal fuse sense</td><td>Input-only ADC1 pin; external pull-up to 3.3V</td></tr>
         <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Resistor divider only — never connect 12V directly</td></tr>
         <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns show system state</td></tr>
@@ -1160,7 +1158,7 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <tr>
             <td><strong>Layer 3</strong></td>
             <td>Firmware — two-gate heater design</td>
-            <td>SafetyMonitor's <code>_controlEnabled</code> AND HeaterController's <code>_targetOn</code> must both be true before a heater relay goes HIGH. Neither gate alone can energise a relay. <strong>Open item for the firmware follow-up:</strong> whether both independent relay channels (GPIO23 and provisional GPIO25) share one gating decision or are gated separately — not decided here.</td>
+            <td>SafetyMonitor's <code>_controlEnabled</code> AND HeaterController's per-channel target gate must both be true before a heater relay goes HIGH. Neither gate alone can energise a relay. <code>_controlEnabled</code> is a single gate shared by both relay channels (a safety cutoff always affects both units at once), while the target gate is independent per channel — this is what allows the power-saver unit (GPIO23) and boost unit (GPIO25) to be targeted differently by the BOOST/MAINTAIN heat-phase logic while safety cutoffs still apply chamber-wide.</td>
         </tr>
         <tr>
             <td><strong>Layer 4</strong></td>
@@ -1211,7 +1209,7 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <li><strong>Fit the protective guard grilles</strong> over each unit's hot heater-core face</li>
         <li><strong>Install exhaust fan and chimney duct</strong> — flush into roof center panel; seal chimney flange with silicone</li>
         <li><strong>Fit duct intake mesh screens</strong> — at the outside termination of each unit's duct; make removable for cleaning</li>
-        <li><strong>Wire electrical components</strong> — left heater unit to its relay (GPIO23), right heater unit to its own independent relay (provisional GPIO25 — confirm during firmware follow-up); exhaust fan to relay (GPIO17); sensors to GPIO4 and GPIO16 with pull-up resistors. Confirm each unit's second (unused) switch/element is physically disconnected, not just left off.</li>
+        <li><strong>Wire electrical components</strong> — left (power-saver) heater unit to its relay (GPIO23), right (boost) heater unit to its own independent relay (GPIO25 — confirm against board silkscreen before flashing); exhaust fan to relay (GPIO17); sensors to GPIO4 and GPIO16 with pull-up resistors. Confirm each unit's second (unused) switch/element is physically disconnected, not just left off.</li>
         <li><strong>Install control board and enclosure</strong> — weatherproof box on outside of dryer, not inside the chamber</li>
         <li><strong>Fit legs</strong> — 150 mm minimum, rubber levelling feet; ensure dryer is level</li>
         <li><strong>Hang door</strong> — full-width front panel; high-temperature silicone door seal around frame</li>

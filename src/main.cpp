@@ -72,52 +72,64 @@ static void checkFactoryReset() {
     }
 }
 
-// ── Hysteresis evaluation ─────────────────────────────────────────────
+// ── Heat-phase state machine ──────────────────────────────────────────
 // Runs every loop(); gate is cheap (float compare).
 // HeaterController's two-gate design means SafetyMonitor still wins
 // even if this function says "heat" — it cannot bypass the safety gate.
-static void evaluateHysteresis() {
-    if (isnan(state.tempChamber)) {
-        // No valid chamber reading — defer to SafetyMonitor which will
-        // have already cut heat if consecutive failures exceeded threshold.
-        heater.setTargetState(false);
+//
+// BOOST: both heater+fan combo units run — fast initial ramp to target,
+//        or recovery if the power-saver unit alone couldn't hold the band.
+// MAINTAIN: only the power-saver unit runs, cycling within the hysteresis
+//           band, once the chamber has reached target temperature.
+static void evaluateHeatPhase() {
+    bool cycleActive = (state.cycleState == CycleState::RUNNING);
+    if (!cycleActive || isnan(state.tempChamber)) {
+        // No active cycle, or no valid chamber reading — defer to
+        // SafetyMonitor which will have already cut heat if consecutive
+        // sensor failures exceeded threshold.
+        heater.setPowerSaverTarget(false);
+        heater.setBoostTarget(false);
         return;
     }
 
-    bool wantOn;
-    if (!state.heaterOn) {
-        // Currently off — turn on if temp below lower band
-        wantOn = (state.tempChamber < (state.targetTemp - HEATER_HYSTERESIS_C));
-    } else {
-        // Currently on — turn off only if temp exceeds upper band
-        wantOn = (state.tempChamber <= (state.targetTemp + HEATER_HYSTERESIS_C));
+    if (state.heatPhase == HeatPhase::BOOST) {
+        if (state.tempChamber >= state.targetTemp) {
+            state.heatPhase = HeatPhase::MAINTAIN;
+        }
+    } else {   // MAINTAIN
+        if (state.tempChamber < (state.targetTemp - HEATER_HYSTERESIS_C)) {
+            state.heatPhase = HeatPhase::BOOST;
+        }
     }
 
-    // Only heat during an active cycle
-    bool cycleActive = (state.cycleState == CycleState::RUNNING);
-    heater.setTargetState(wantOn && cycleActive);
+    if (state.heatPhase == HeatPhase::BOOST) {
+        heater.setPowerSaverTarget(true);
+        heater.setBoostTarget(true);
+    } else {
+        // Power-saver unit holds its own hysteresis band while alone
+        bool wantOn = state.heater1On
+            ? (state.tempChamber <= (state.targetTemp + HEATER_HYSTERESIS_C))
+            : (state.tempChamber <  (state.targetTemp - HEATER_HYSTERESIS_C));
+        heater.setPowerSaverTarget(wantOn);
+        heater.setBoostTarget(false);
+    }
 }
 
 // ── Fan auto mode ─────────────────────────────────────────────────────
-// In AUTO mode, fan speeds come from the active profile.
-// In MANUAL mode, the app has already called setFan1/2Speed via a command.
+// In AUTO mode, exhaust fan speed comes from the active profile.
+// In MANUAL mode, the app has already called setFan1Speed via a command.
 static void applyFanAutoMode() {
     const DryingProfile& active = profiles.getActiveProfile();
     if (state.fan1Mode == FanMode::AUTO && state.cycleState == CycleState::RUNNING) {
         fans.setFan1Speed(active.fan1DefaultPct);
     }
-    if (state.fan2Mode == FanMode::AUTO && state.cycleState == CycleState::RUNNING) {
-        fans.setFan2Speed(active.fan2DefaultPct);
-    }
-    // Fans off when not running (unless manually overridden)
+    // Fan off when not running (unless manually overridden)
     if (state.cycleState == CycleState::IDLE || state.cycleState == CycleState::STOPPED) {
         if (state.fan1Mode == FanMode::AUTO) fans.setFan1Speed(0);
-        if (state.fan2Mode == FanMode::AUTO) fans.setFan2Speed(0);
     }
-    // On pause: fans run gently to prevent moisture reabsorption
+    // On pause: fan runs gently to prevent moisture reabsorption
     if (state.cycleState == CycleState::PAUSED) {
         if (state.fan1Mode == FanMode::AUTO) fans.setFan1Speed(30);
-        if (state.fan2Mode == FanMode::AUTO) fans.setFan2Speed(25);
     }
 }
 
@@ -175,12 +187,6 @@ static void processCommand() {
     } else if (cmd.fan1SpeedPct >= 0) {
         state.fan1Mode = FanMode::MANUAL;
         fans.setFan1Speed((uint8_t)cmd.fan1SpeedPct);
-    }
-    if (cmd.setFan2Auto) {
-        state.fan2Mode = FanMode::AUTO;
-    } else if (cmd.fan2SpeedPct >= 0) {
-        state.fan2Mode = FanMode::MANUAL;
-        fans.setFan2Speed((uint8_t)cmd.fan2SpeedPct);
     }
 
     // ── heater override ───────────────────────────────────────────────
@@ -272,7 +278,7 @@ void setup() {
 // ║    1. Safety always runs first (no rate limit, cheapest check)       ║
 // ║    2. Sensors update state (may set fault flags)                     ║
 // ║    3. Safety re-evaluates after fresh sensor data                    ║
-// ║    4. Hysteresis sets heater target state                            ║
+// ║    4. Heat-phase state machine sets each heater's target state        ║
 // ║    5. Heater and fans drive GPIO                                     ║
 // ║    6. Cycle tracks elapsed time and saves checkpoints                ║
 // ║    7. Commands from MQTT are applied                                 ║
@@ -289,10 +295,10 @@ void loop() {
     // 3. Safety second pass — now has fresh sensor data
     safety.update(state, heater, fans);
 
-    // 4. Hysteresis control — tells HeaterController what it wants
-    evaluateHysteresis();
+    // 4. Heat-phase state machine — tells HeaterController what each channel wants
+    evaluateHeatPhase();
 
-    // 5. Actuators — HeaterController resolves two-gate, drives relay/SSR
+    // 5. Actuators — HeaterController resolves two-gate per channel, drives relays
     heater.update(state);
     fans.update(state);
     applyFanAutoMode();
