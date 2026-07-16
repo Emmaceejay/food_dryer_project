@@ -1,0 +1,35 @@
+.progressTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-0);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 400ms ease;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.value {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.sub {
+  font-size: var(--font-size-sm);
+  color: var(--ink-muted);
+}
+
+.timers {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  color: var(--ink-faint);
+}

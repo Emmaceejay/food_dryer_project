@@ -1,0 +1,104 @@
+:root {
+  --surface-0: #f4f4f2;
+  --surface-1: #fcfcfb;
+  --surface-2: #ffffff;
+  --border: #e3e1da;
+  --ink-primary: #0b0b0b;
+  --ink-muted: #605e58;
+  --ink-faint: #898781;
+
+  --accent: #d95926;
+  --accent-ink: #ffffff;
+
+  --status-good: #0ca30c;
+  --status-warning: #b8790a;
+  --status-serious: #c2542f;
+  --status-critical: #d03b3b;
+
+  --chart-series-1: #2f6fed;
+  --chart-series-2: #d95926;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --content-max-width: 1080px;
+
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 28px;
+  --font-size-xxl: 36px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-0: #141413;
+    --surface-1: #1a1a19;
+    --surface-2: #212120;
+    --border: #34332e;
+    --ink-primary: #f5f4f1;
+    --ink-muted: #b7b5ad;
+    --ink-faint: #898781;
+
+    --accent: #eb6834;
+    --accent-ink: #1a1a19;
+
+    --status-good: #35c93d;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #ff6b6b;
+
+    --chart-series-1: #6ea1ff;
+    --chart-series-2: #eb6834;
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --surface-0: #141413;
+  --surface-1: #1a1a19;
+  --surface-2: #212120;
+  --border: #34332e;
+  --ink-primary: #f5f4f1;
+  --ink-muted: #b7b5ad;
+  --ink-faint: #898781;
+  --accent: #eb6834;
+  --accent-ink: #1a1a19;
+  --status-good: #35c93d;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #ff6b6b;
+  --chart-series-1: #6ea1ff;
+  --chart-series-2: #eb6834;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --surface-0: #f4f4f2;
+  --surface-1: #fcfcfb;
+  --surface-2: #ffffff;
+  --border: #e3e1da;
+  --ink-primary: #0b0b0b;
+  --ink-muted: #605e58;
+  --ink-faint: #898781;
+  --accent: #d95926;
+  --accent-ink: #ffffff;
+  --status-good: #0ca30c;
+  --status-warning: #b8790a;
+  --status-serious: #c2542f;
+  --status-critical: #d03b3b;
+  --chart-series-1: #2f6fed;
+  --chart-series-2: #d95926;
+  color-scheme: light;
+}

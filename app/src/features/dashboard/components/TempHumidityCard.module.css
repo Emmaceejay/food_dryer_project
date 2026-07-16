@@ -1,0 +1,24 @@
+.row {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  color: var(--ink-faint);
+}
+
+.value {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.sub {
+  font-size: var(--font-size-sm);
+  color: var(--ink-muted);
+}

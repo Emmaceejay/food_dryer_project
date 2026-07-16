@@ -7,24 +7,15 @@
 .vscode/launch.json
 .vscode/ipch/
 
-# ── Flutter / Dart (app/ directory) ────────────────────────────────────
-app/.dart_tool/
-app/.flutter-plugins
-app/.flutter-plugins-dependencies
-app/.packages
-app/build/
-app/android/.gradle/
-app/android/local.properties
-app/android/app/debug.keystore
-app/ios/Pods/
-app/ios/.symlinks/
-app/ios/Flutter/Generated.xcconfig
-app/ios/Flutter/flutter_export_environment.sh
-app/macos/Pods/
-app/web/
-app/*.g.dart
-app/objectbox-model.json
-app/objectbox/
+# ── Node / Vite (app/ directory) ────────────────────────────────────────
+app/node_modules/
+app/dist/
+app/dist-ssr/
+app/.vite/
+app/*.local
+app/.env
+app/.env.*.local
+app/npm-debug.log*
 
 # ── Common ─────────────────────────────────────────────────────────────
 *.swp
