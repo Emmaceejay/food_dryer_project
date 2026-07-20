@@ -1,6 +1,7 @@
 import type { AlertName } from '../types/wire';
 import { formatAlertName } from '../lib/format';
 import { Button } from './Button';
+import { AlertIcon } from './icons/AlertIcon';
 import styles from './AlertBanner.module.css';
 
 interface AlertBannerProps {
@@ -17,7 +18,7 @@ export function AlertBanner({ alerts, onAcknowledge, disabled }: AlertBannerProp
       <div className={styles.list}>
         {alerts.map((alert) => (
           <span key={alert} className={styles.item}>
-            ⚠ {formatAlertName(alert)}
+            <AlertIcon className={styles.icon} /> {formatAlertName(alert)}
           </span>
         ))}
       </div>

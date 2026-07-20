@@ -1,8 +1,13 @@
 import mqtt, { type MqttClient } from 'mqtt';
-import type { ConnectionConfig } from '../types/domain';
+import type { BrokerConfig } from '../config/env';
 import { deviceTopics } from './topics';
 
 export type ConnState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'error';
+
+/** The fixed build-time broker config plus which device to talk to. */
+export interface MqttConnectTarget extends BrokerConfig {
+  deviceId: string;
+}
 
 type MessageHandler = (topic: string, payload: Uint8Array) => void;
 type StateHandler = (state: ConnState) => void;
@@ -22,7 +27,7 @@ export class DryerMqttClient {
   private state: ConnState = 'idle';
   private stateListeners = new Set<StateHandler>();
   private messageHandler?: MessageHandler;
-  private lastConfig?: ConnectionConfig;
+  private lastConfig?: MqttConnectTarget;
   private userDisconnected = false;
 
   getState(): ConnState {
@@ -38,7 +43,7 @@ export class DryerMqttClient {
     this.messageHandler = fn;
   }
 
-  connect(cfg: ConnectionConfig): void {
+  connect(cfg: MqttConnectTarget): void {
     this.userDisconnected = false;
     this.lastConfig = cfg;
     this.openConnection(cfg);
@@ -73,7 +78,7 @@ export class DryerMqttClient {
     this.client?.publish(topic, JSON.stringify(payload), { qos: 1 });
   }
 
-  private openConnection(cfg: ConnectionConfig): void {
+  private openConnection(cfg: MqttConnectTarget): void {
     const proto = cfg.mqttUseTls ? 'wss' : 'ws';
     const path = cfg.mqttPath || '/mqtt';
     const url = `${proto}://${cfg.mqttHost}:${cfg.mqttPort}${path}`;

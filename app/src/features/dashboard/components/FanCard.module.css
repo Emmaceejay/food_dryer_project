@@ -1,7 +1,22 @@
 .row {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.icon {
+  font-size: 28px;
+  color: var(--ink-faint);
+}
+
+.iconOn {
+  font-size: 28px;
+  color: var(--ink-primary);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
 }
 
 .value {
@@ -12,24 +27,4 @@
 .sub {
   font-size: var(--font-size-sm);
   color: var(--ink-muted);
-}
-
-.controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--font-size-xs);
-  color: var(--ink-muted);
-}
-
-.slider {
-  flex: 1;
-  accent-color: var(--accent);
 }

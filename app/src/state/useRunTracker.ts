@@ -4,7 +4,9 @@ import { useConnection } from './ConnectionContext';
 import { recordTelemetry } from '../db/repositories/telemetryRepo';
 import { recordAlertEvent } from '../db/repositories/alertsRepo';
 import { endRun, getOpenRun, startRun } from '../db/repositories/runsRepo';
+import { mirrorAlert, mirrorRunEnd, mirrorRunStart, mirrorTelemetry } from '../firebase/cloudMirror';
 import { db } from '../db/schema';
+import { DEVICE_ID } from '../config/env';
 import type { CycleState } from '../types/wire';
 
 const RUNNING_LIKE: CycleState[] = ['running', 'paused'];
@@ -16,10 +18,13 @@ const RUNNING_LIKE: CycleState[] = ['running', 'paused'];
  * while a run is open with that run's id. The firmware has no concept of a
  * "run id" on the wire, so this is entirely synthesized client-side.
  *
+ * Also mirrors every write to Firestore (best-effort, no-ops if Firebase
+ * isn't configured) — see firebase/cloudMirror.ts.
+ *
  * Mount this once near the app root (it has no visual output).
  */
 export function useRunTracker(): void {
-  const { telemetry, lastAlertEvent } = useDevice();
+  const { telemetry, telemetryReceivedAtMs, lastAlertEvent } = useDevice();
   const { connState } = useConnection();
   const currentRunId = useRef<string | undefined>(undefined);
   const lastCycleState = useRef<CycleState | undefined>(undefined);
@@ -37,10 +42,14 @@ export function useRunTracker(): void {
     if (!telemetry || !initialized.current) return;
     const prev = lastCycleState.current;
     const next = telemetry.cycle_state;
+    const receivedAtMs = telemetryReceivedAtMs ?? Date.now();
 
     void (async () => {
       if (next === 'running' && prev !== 'running' && prev !== 'paused') {
         currentRunId.current = await startRun(telemetry.active_profile, telemetry.target_temp);
+        if (DEVICE_ID) {
+          void mirrorRunStart(DEVICE_ID, currentRunId.current, telemetry.active_profile, telemetry.target_temp);
+        }
       } else if (
         prev &&
         RUNNING_LIKE.includes(prev) &&
@@ -48,6 +57,7 @@ export function useRunTracker(): void {
         currentRunId.current
       ) {
         await endRun(currentRunId.current, next, telemetry.dry_progress_pct);
+        if (DEVICE_ID) void mirrorRunEnd(DEVICE_ID, currentRunId.current, next, telemetry.dry_progress_pct);
         currentRunId.current = undefined;
       }
 
@@ -56,13 +66,15 @@ export function useRunTracker(): void {
       }
       lastCycleState.current = next;
 
-      await recordTelemetry(telemetry, currentRunId.current);
+      await recordTelemetry(telemetry, receivedAtMs, currentRunId.current);
+      if (DEVICE_ID) void mirrorTelemetry(DEVICE_ID, telemetry, currentRunId.current);
     })();
-  }, [telemetry]);
+  }, [telemetry, telemetryReceivedAtMs]);
 
   useEffect(() => {
     if (!lastAlertEvent) return;
-    void recordAlertEvent(lastAlertEvent.payload, currentRunId.current);
+    void recordAlertEvent(lastAlertEvent.payload, lastAlertEvent.receivedAtMs, currentRunId.current);
+    if (DEVICE_ID) void mirrorAlert(DEVICE_ID, lastAlertEvent.payload, currentRunId.current);
   }, [lastAlertEvent]);
 
   const lastConnState = useRef(connState);

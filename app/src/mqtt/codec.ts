@@ -29,6 +29,8 @@ const cycleStateSchema = z.enum([
 
 const heatPhaseSchema = z.enum(['boost', 'maintain']);
 
+const heaterModeSchema = z.enum(['auto', 'boost', 'power_saver']);
+
 // ArduinoJson v7 serialises NaN as JSON null, so any sensor reading that can
 // be NaN on the device side must be treated as nullable here.
 const telemetrySchema = z.object({
@@ -44,6 +46,7 @@ const telemetrySchema = z.object({
   heater2_on: z.boolean().catch(false),
   heater2_duty_pct: z.number().catch(0),
   heat_phase: heatPhaseSchema.catch('boost'),
+  heater_mode: heaterModeSchema.catch('auto'),
   target_temp: z.number(),
   active_profile: z.string(),
   cycle_state: cycleStateSchema,

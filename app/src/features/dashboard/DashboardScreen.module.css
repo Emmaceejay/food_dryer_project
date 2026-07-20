@@ -1,39 +1,90 @@
+/* Mobile-first — this app is used almost exclusively on a phone or
+   tablet next to the dryer, so the base (unqualified) rules target a
+   narrow screen; @media (min-width: ...) only adds breathing room for
+   larger viewports, never restructures anything. */
+
 .screen {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.controlsRow {
+.staleBanner {
+  background: color-mix(in srgb, var(--status-warning) 14%, var(--surface-1));
+  border: 1px solid var(--status-warning);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  color: var(--status-warning);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.hero {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-4);
   background: var(--surface-1);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+  padding: var(--space-4) var(--space-3);
+}
+
+.gaugeRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.toggleRow {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.pauseResumeRow {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.linkBtn {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: var(--space-1);
+}
+
+.linkBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: 1fr;
   gap: var(--space-3);
 }
 
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  color: var(--ink-muted);
-  text-align: center;
-}
+/* Tablet and up */
+@media (min-width: 640px) {
+  .hero {
+    padding: var(--space-5);
+  }
 
-.hint {
-  font-size: var(--font-size-sm);
-  color: var(--ink-faint);
+  .toggleRow {
+    gap: var(--space-5);
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
 }

@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Broker connection config — see .env.example
+.env
+.env.local
+.env.*.local
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

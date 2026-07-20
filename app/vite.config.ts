@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { BACKGROUND } from './src/theme.ts';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -13,8 +14,8 @@ export default defineConfig({
         name: 'Food Dryer Control',
         short_name: 'Dryer',
         description: 'Control panel and drying-progress dashboard for the solar-powered food dryer',
-        theme_color: '#d95926',
-        background_color: '#fcfcfb',
+        theme_color: BACKGROUND,
+        background_color: BACKGROUND,
         display: 'standalone',
         start_url: '/',
         icons: [

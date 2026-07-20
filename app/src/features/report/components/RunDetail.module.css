@@ -6,8 +6,10 @@
 
 .header {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .title {
@@ -16,7 +18,7 @@
 }
 
 .meta {
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--ink-muted);
   font-size: var(--font-size-sm);
 }
@@ -25,6 +27,7 @@
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   padding: var(--space-3);
 }
 

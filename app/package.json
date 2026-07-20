@@ -12,6 +12,7 @@
   "dependencies": {
     "dexie": "^4.4.4",
     "dexie-react-hooks": "^4.4.0",
+    "firebase": "^12.16.0",
     "mqtt": "^5.15.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { NavBar, type ScreenId } from './NavBar';
 import { ConnectionStatusPill } from '../ConnectionStatusPill';
 import { Badge } from '../Badge';
+import { ThermometerIcon } from '../icons/ThermometerIcon';
 import { useConnection } from '../../state/ConnectionContext';
 import { useDevice } from '../../state/DeviceContext';
 import styles from './AppShell.module.css';
@@ -20,7 +21,9 @@ export function AppShell({ active, onSelect, children }: AppShellProps) {
     <div className={styles.shell}>
       <header className={styles.header}>
         <div className={styles.identity}>
-          <span className={styles.appName}>🌡️ Food Dryer</span>
+          <span className={styles.appName}>
+            <ThermometerIcon className={styles.appIcon} /> Food Dryer
+          </span>
           {announce && <span className={styles.deviceName}>{announce.name}</span>}
         </div>
         <div className={styles.statusGroup}>

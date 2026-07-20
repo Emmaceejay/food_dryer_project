@@ -25,9 +25,15 @@ interface TelemetryChartProps {
   title: string;
   rows: TelemetryRow[];
   series: ChartSeries[];
+  emptyHint?: string;
 }
 
-export function TelemetryChart({ title, rows, series }: TelemetryChartProps) {
+export function TelemetryChart({
+  title,
+  rows,
+  series,
+  emptyHint = 'No telemetry recorded for this run yet.',
+}: TelemetryChartProps) {
   const data = useMemo(() => {
     if (rows.length === 0) return [];
     const spanMs = rows[rows.length - 1].ts - rows[0].ts;
@@ -56,7 +62,7 @@ export function TelemetryChart({ title, rows, series }: TelemetryChartProps) {
     return (
       <div className={styles.empty}>
         <p>{title}</p>
-        <p className={styles.hint}>No telemetry recorded for this run yet.</p>
+        <p className={styles.hint}>{emptyHint}</p>
       </div>
     );
   }

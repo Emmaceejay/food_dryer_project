@@ -4,7 +4,9 @@ import type { RunOutcome } from '../types/domain';
 
 export interface TelemetryRow {
   id?: number;
-  ts: number; // ms epoch (device `ts` seconds × 1000)
+  // ms epoch — the app's own reception time, NOT derived from the device's
+  // `ts` (seconds-since-boot, no RTC/NTP on the ESP32). See DeviceContext.tsx.
+  ts: number;
   runId?: string;
   tempInlet: number | null;
   humidityInlet: number | null;
@@ -38,7 +40,7 @@ export interface RunRow {
 
 export interface AlertRow {
   id?: number;
-  ts: number;
+  ts: number; // ms epoch — app reception time, same rationale as TelemetryRow.ts
   alert: AlertName;
   state: AlertState;
   heaterDisabled: boolean;
@@ -54,24 +56,11 @@ export interface StatusLogRow {
   value: string;
 }
 
-export interface SettingsRow {
-  id: 1; // singleton row — single-device app
-  mqttHost: string;
-  mqttPort: number;
-  mqttUseTls: boolean;
-  mqttPath: string;
-  mqttUser?: string;
-  mqttPass?: string;
-  deviceId: string;
-  authToken?: string;
-}
-
 export class DryerDb extends Dexie {
   telemetry!: EntityTable<TelemetryRow, 'id'>;
   runs!: EntityTable<RunRow, 'id'>;
   alerts!: EntityTable<AlertRow, 'id'>;
   statusLog!: EntityTable<StatusLogRow, 'id'>;
-  settings!: EntityTable<SettingsRow, 'id'>;
 
   constructor() {
     super('dsgv_food_dryer');
@@ -80,7 +69,6 @@ export class DryerDb extends Dexie {
       runs: 'id, startedAt, outcome',
       alerts: '++id, ts, alert, runId',
       statusLog: '++id, ts, kind',
-      settings: 'id',
     });
   }
 }

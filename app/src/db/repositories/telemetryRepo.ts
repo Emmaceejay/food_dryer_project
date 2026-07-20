@@ -1,9 +1,18 @@
 import { db, type TelemetryRow } from '../schema';
 import type { TelemetryPayload } from '../../types/wire';
 
-export function toTelemetryRow(payload: TelemetryPayload, runId: string | undefined): TelemetryRow {
+/**
+ * `receivedAtMs` must be the app's own wall-clock reception time (epoch ms),
+ * not derived from `payload.ts` — the device has no RTC/NTP sync, so its
+ * `ts` field is seconds-since-boot, not epoch time. See DeviceContext.tsx.
+ */
+export function toTelemetryRow(
+  payload: TelemetryPayload,
+  receivedAtMs: number,
+  runId: string | undefined,
+): TelemetryRow {
   return {
-    ts: payload.ts * 1000,
+    ts: receivedAtMs,
     runId,
     tempInlet: payload.temp_inlet,
     humidityInlet: payload.humidity_inlet,
@@ -26,8 +35,12 @@ export function toTelemetryRow(payload: TelemetryPayload, runId: string | undefi
   };
 }
 
-export async function recordTelemetry(payload: TelemetryPayload, runId: string | undefined): Promise<void> {
-  await db.telemetry.add(toTelemetryRow(payload, runId));
+export async function recordTelemetry(
+  payload: TelemetryPayload,
+  receivedAtMs: number,
+  runId: string | undefined,
+): Promise<void> {
+  await db.telemetry.add(toTelemetryRow(payload, receivedAtMs, runId));
 }
 
 export function telemetryForRun(runId: string) {

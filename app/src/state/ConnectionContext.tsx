@@ -1,19 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DryerMqttClient, type ConnState } from '../mqtt/client';
 import { createCommandPublisher, type CommandPublisher } from '../mqtt/commands';
-import { usePairing } from './PairingContext';
+import { BROKER_CONFIG, DEVICE_ID } from '../config/env';
 
 interface ConnectionContextValue {
   connState: ConnState;
   client: DryerMqttClient;
-  commands: CommandPublisher | undefined;
-  hasAuthToken: boolean;
+  commands: CommandPublisher;
 }
 
 const ConnectionContext = createContext<ConnectionContextValue | undefined>(undefined);
 
 export function ConnectionProvider({ children }: { children: ReactNode }) {
-  const { config } = usePairing();
   const clientRef = useRef<DryerMqttClient | undefined>(undefined);
   if (!clientRef.current) clientRef.current = new DryerMqttClient();
   const client = clientRef.current;
@@ -23,24 +21,14 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   useEffect(() => client.onState(setConnState), [client]);
 
   useEffect(() => {
-    if (!config) return;
-    client.connect(config);
+    if (!DEVICE_ID) return;
+    client.connect({ ...BROKER_CONFIG, deviceId: DEVICE_ID });
     return () => client.disconnect();
-    // Keyed on the serialized config (not the object reference) since it only changes on
-    // explicit user pairing actions, not on every render.
-  }, [client, JSON.stringify(config)]);
+  }, [client]);
 
-  const commands = useMemo(
-    () => (config ? createCommandPublisher(client, config.deviceId) : undefined),
-    [client, config?.deviceId],
-  );
+  const commands = useMemo(() => createCommandPublisher(client, DEVICE_ID), [client]);
 
-  const value: ConnectionContextValue = {
-    connState,
-    client,
-    commands,
-    hasAuthToken: Boolean(config?.authToken),
-  };
+  const value: ConnectionContextValue = { connState, client, commands };
 
   return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>;
 }

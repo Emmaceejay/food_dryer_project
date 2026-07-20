@@ -1,11 +1,10 @@
 import styles from './NavBar.module.css';
 
-export type ScreenId = 'dashboard' | 'history' | 'settings';
+export type ScreenId = 'dashboard' | 'report';
 
 const TABS: { id: ScreenId; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
-  { id: 'history', label: 'History' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'report', label: 'Report' },
 ];
 
 interface NavBarProps {

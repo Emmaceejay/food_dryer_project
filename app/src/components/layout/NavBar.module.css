@@ -4,19 +4,39 @@
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   padding: var(--space-1);
 }
 
 .tab {
   border: none;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-primary);
   font-size: var(--font-size-sm);
   font-weight: 600;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (max-width: 640px) {
+  .nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    border-radius: 0;
+    border-width: 1px 0 0;
+    padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
+    justify-content: space-around;
+  }
+
+  .tab {
+    flex: 1;
+    text-align: center;
+  }
 }
 
 .tab:hover {

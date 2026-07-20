@@ -11,6 +11,9 @@ export type CycleState =
 
 export type HeatPhase = 'boost' | 'maintain';
 
+/** User-selectable phase lock — see firmware main.cpp evaluateHeatPhase(). */
+export type HeaterMode = 'auto' | 'boost' | 'power_saver';
+
 export type AlertName =
   | 'overtemp_cutoff'
   | 'sensor_fault_chamber'
@@ -50,6 +53,7 @@ export interface TelemetryPayload {
   heater2_on: boolean;
   heater2_duty_pct: number;
   heat_phase: HeatPhase;
+  heater_mode: HeaterMode;
   target_temp: number;
   active_profile: ProfileId;
   cycle_state: CycleState;
@@ -88,6 +92,7 @@ export interface CommandPayload {
   fan1_mode?: 'auto' | 'manual';
   fan1_speed_pct?: number;
   heater_override?: 'force_off' | 'auto';
+  heater_mode?: HeaterMode;
   cycle_action?: 'start' | 'pause' | 'resume' | 'stop';
   ack_alerts?: boolean;
 }
