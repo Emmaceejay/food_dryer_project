@@ -120,13 +120,46 @@
 #define INTERVAL_BATSENSE_MS     5000UL    // Battery ADC read cadence
 #define INTERVAL_TELEMETRY_CHANGE_MS 2000UL // Min gap between on-change publishes
 
+// ── WiFi resilience ───────────────────────────────────────────────────
+// First boot / after a credential erase (see WiFiManager_App::init()):
+// the setup portal is offered in windows of WIFI_INITIAL_PORTAL_TIMEOUT_S
+// seconds each. If nobody finishes configuring within one window, the
+// portal simply REOPENS for another window — it never reboots the device
+// on timeout (there is no drying cycle running yet at this point, so
+// nothing is lost by just trying again indefinitely).
+#define WIFI_INITIAL_PORTAL_TIMEOUT_S      180     // setup window per attempt at first boot
+
+// Runtime (post-boot) loss of a previously-working network: if the
+// previously-saved network can't be reached for this long (router
+// replaced/renamed, moved out of range, extended outage), reopen the
+// setup AP automatically so the dryer can be reconfigured without a
+// physical BOOT-button reset. Runs as a NON-BLOCKING portal (WiFiManager
+// setConfigPortalBlocking(false) + process() each loop()) so safety
+// monitoring, sensors, and heater/fan control keep running normally —
+// including mid-cycle — the whole time the portal is up.
+//
+// The portal itself has NO timeout (setConfigPortalTimeout(0) — see
+// WiFiManager's own configPortalHasTimeout(), 0 disables it): once open,
+// it stays open until someone actually submits new credentials through
+// it, never silently disappearing after a few minutes.
+//
+// While it's open, WiFiManager_App also periodically — and without ever
+// rebooting the device — briefly steps out of AP mode to retry the
+// ORIGINAL saved credentials, in case that network has come back on its
+// own (a transient outage that's already resolved shouldn't strand the
+// dryer in setup mode forever). Skipped entirely whenever a phone is
+// currently connected to the setup AP, so it can never interrupt someone
+// mid-way through configuring.
+#define WIFI_LOST_PORTAL_TRIGGER_MS        300000UL // 5 min of failed reconnects → open portal
+#define WIFI_PORTAL_SELF_HEAL_INTERVAL_MS  600000UL // how often to retry the original network while the portal is open
+#define WIFI_PORTAL_SELF_HEAL_GRACE_MS      15000UL // non-blocking grace window for that retry to succeed
+
 // ── Factory reset ────────────────────────────────────────────────────
 #define FACTORY_RESET_HOLD_MS   5000UL    // Hold BOOT button this long to wipe creds
 
 // ── Device identity ──────────────────────────────────────────────────
 #define DEVICE_TYPE       "food_dryer"
 #define FIRMWARE_VERSION  "0.1.0"
-#define AP_NAME_PREFIX    "Dryer_"    // Captive-portal AP: "Dryer_XXXXXX"
 
 // ── MQTT defaults (overridden at runtime via ConfigManager/Preferences) ─
 // Use the HiveMQ public broker for development bring-up only.

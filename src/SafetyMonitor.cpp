@@ -10,15 +10,27 @@ void SafetyMonitor::init() {
     // Hardware thermal-fuse sense input (external pull-up required)
     pinMode(PIN_THERMAL_CUTOFF, INPUT);
 
-    // Enable task watchdog for the current task (main loop)
-    esp_task_wdt_init(WDT_TIMEOUT_S, true);
-    esp_task_wdt_add(nullptr);   // nullptr = current task
-
     _heaterPermitted       = true;
     _overtempLatched       = false;
     _thermalFuseWasPulled  = false;
 
-    Serial.println("[Safety] SafetyMonitor initialised. WDT timeout = "
+    Serial.println("[Safety] SafetyMonitor initialised.");
+}
+
+void SafetyMonitor::armWatchdog() {
+    // Enable task watchdog for the current task (main loop). Deliberately
+    // NOT done in init(): init() runs before the initial (blocking) WiFi
+    // captive-portal connect in setup(), which can legitimately take up to
+    // WIFI_INITIAL_PORTAL_TIMEOUT_S seconds per attempt without ever
+    // returning to loop() — feedWatchdog() only runs from inside
+    // update(), which is only called from loop(). Arming this early once
+    // caused the device to hard-reboot every WDT_TIMEOUT_S seconds for as
+    // long as the portal was up, since the watchdog had no chance to be
+    // fed during that blocking wait.
+    esp_task_wdt_init(WDT_TIMEOUT_S, true);
+    esp_task_wdt_add(nullptr);   // nullptr = current task
+
+    Serial.println("[Safety] Watchdog armed. WDT timeout = "
                    + String(WDT_TIMEOUT_S) + " s");
 }
 

@@ -28,12 +28,25 @@
 //  5. Hardware watchdog feed
 //       If loop() ever hangs, the hardware WDT reboots the device —
 //       cheaper first defence than the physical fuse for firmware bugs.
+//       Armed by armWatchdog(), NOT init() — see that method's comment
+//       for why the split matters.
 //
 // DEPENDENCY RULE: This file MUST NOT #include any WiFi or MQTT header.
 
 class SafetyMonitor {
 public:
     void init();
+
+    // Arms the hardware task watchdog (see .cpp for the timeout value).
+    // Call this ONLY once the caller is about to enter the real,
+    // fast-cycling loop() — i.e. AFTER any blocking one-time setup work
+    // (like the initial WiFi captive-portal connect) has finished. If
+    // armed before a long blocking call, the watchdog has no way to be
+    // fed during that call and will force-reboot the device on its own
+    // timeout, independent of and much sooner than whatever timeout the
+    // blocking call itself uses.
+    void armWatchdog();
+
     // Call every loop() iteration — no rate-limiting needed
     void update(DryerState& state, HeaterController& heater, FanController& fans);
 

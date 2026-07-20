@@ -82,10 +82,15 @@ void MqttManager::update(DryerState& state, ConfigManager& cfg) {
 }
 
 // ── publishTelemetry ──────────────────────────────────────────────────
+// Retained: a client that connects/subscribes between our ~30s publishes
+// (e.g. the app opening the dashboard) gets the last-known state
+// immediately instead of a blank screen for up to 30s. The app cross-
+// references the retained `status` LWT to tell live data from a stale
+// snapshot left behind by a device that's now offline.
 void MqttManager::publishTelemetry(const DryerState& state) {
     static char buf[MQTT_MAX_PACKET_SIZE];
     buildTelemetryJson(state, buf, sizeof(buf));
-    _client.publish(_topicTelemetry.c_str(), buf, false);
+    _client.publish(_topicTelemetry.c_str(), buf, true);
 }
 
 // ── publishAlert ──────────────────────────────────────────────────────
@@ -195,6 +200,7 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     doc["heater2_on"]            = state.heater2On;
     doc["heater2_duty_pct"]      = state.heater2DutyPct;
     doc["heat_phase"]            = heatPhaseStr(state.heatPhase);
+    doc["heater_mode"]           = heaterModeStr(state.heaterMode);
     doc["target_temp"]           = state.targetTemp;
     doc["active_profile"]        = state.activeProfile;
     doc["cycle_state"]           = cycleStateStr(state.cycleState);
@@ -278,6 +284,9 @@ void MqttManager::parseCommand(const byte* payload, unsigned int length) {
         cmd.heaterForceOff = (ov == "force_off");
         cmd.heaterAuto     = (ov == "auto");
     }
+
+    if (!doc["heater_mode"].isNull())
+        cmd.newHeaterMode = doc["heater_mode"].as<String>();
 
     if (!doc["cycle_action"].isNull())
         cmd.cycleAction = doc["cycle_action"].as<String>();

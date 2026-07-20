@@ -81,6 +81,14 @@ static void checkFactoryReset() {
 //        or recovery if the power-saver unit alone couldn't hold the band.
 // MAINTAIN: only the power-saver unit runs, cycling within the hysteresis
 //           band, once the chamber has reached target temperature.
+//
+// state.heaterMode (app-selectable, see processCommand()) can pin the
+// phase instead of letting temperature drive it: BOOST locks fast/both-
+// channel heating on; POWER_SAVER locks conservative single-channel
+// heating on, never engaging boost even during the initial ramp. Either
+// way the phase still only decides which channels WANT to be on — the
+// SafetyMonitor gate and the target+hysteresis on/off band below are
+// still fully in effect regardless of mode.
 static void evaluateHeatPhase() {
     bool cycleActive = (state.cycleState == CycleState::RUNNING);
     if (!cycleActive || isnan(state.tempChamber)) {
@@ -92,7 +100,11 @@ static void evaluateHeatPhase() {
         return;
     }
 
-    if (state.heatPhase == HeatPhase::BOOST) {
+    if (state.heaterMode == HeaterMode::BOOST) {
+        state.heatPhase = HeatPhase::BOOST;
+    } else if (state.heaterMode == HeaterMode::POWER_SAVER) {
+        state.heatPhase = HeatPhase::MAINTAIN;
+    } else if (state.heatPhase == HeatPhase::BOOST) {
         if (state.tempChamber >= state.targetTemp) {
             state.heatPhase = HeatPhase::MAINTAIN;
         }
@@ -138,6 +150,10 @@ static void updateLedPattern() {
     // Alerts always win
     if (state.alertFlags != ALERT_NONE && state.alertFlags != ALERT_RESUMED_AFTER_RESTART) {
         statusLed.setPattern(LedPattern::FAST_BLINK);
+        return;
+    }
+    if (wifi.isPortalActive()) {
+        statusLed.setPattern(LedPattern::PORTAL_SOLID);
         return;
     }
     if (!wifi.isConnected() || !state.mqttConnected) {
@@ -192,6 +208,15 @@ static void processCommand() {
     // ── heater override ───────────────────────────────────────────────
     if (cmd.heaterForceOff)  state.heaterForceOff = true;
     if (cmd.heaterAuto)      state.heaterForceOff = false;
+
+    // ── heater mode (phase lock) ────────────────────────────────────────
+    if (cmd.newHeaterMode == "boost") {
+        state.heaterMode = HeaterMode::BOOST;
+    } else if (cmd.newHeaterMode == "power_saver") {
+        state.heaterMode = HeaterMode::POWER_SAVER;
+    } else if (cmd.newHeaterMode == "auto") {
+        state.heaterMode = HeaterMode::AUTO;
+    }
 
     // ── alert acknowledgement ─────────────────────────────────────────
     // SafetyMonitor validates that underlying condition has cleared
@@ -258,14 +283,24 @@ void setup() {
     // Restore cycle checkpoint (may set state.cycleState = INTERRUPTED)
     cycle.init(state, config);
 
-    // ── WiFi (blocking until connected or portal times out) ───────────
-    statusLed.setPattern(LedPattern::PORTAL_SOLID);
-    wifi.init(mqtt.deviceName().isEmpty() ? "Unknown" : mqtt.deviceName(),
-              config.getAuthToken());
-
-    // ── MQTT ─────────────────────────────────────────────────────────
+    // ── MQTT init (config only — no network I/O yet) ───────────────────
+    // Computes device identity from the efuse MAC and prepares topic
+    // strings/PubSubClient config; the actual broker connection happens
+    // later in loop() once WiFi is up. Done BEFORE wifi.init() so the
+    // captive-portal AP name below gets the real device name instead of
+    // a placeholder — mqtt.deviceName() is only populated after this call.
     mqtt.init(config);
     mqtt.bindState(&state);
+
+    // ── WiFi (blocking until connected; portal reopens rather than
+    //    timing out — see WiFiManager_App::init()) ──────────────────────
+    statusLed.setPattern(LedPattern::PORTAL_SOLID);
+    wifi.init(mqtt.deviceName(), config.getAuthToken());
+
+    // Arm the hardware watchdog only now, AFTER the blocking initial WiFi
+    // connect/portal above has finished — see SafetyMonitor::armWatchdog()
+    // for why arming it any earlier caused spurious reboots during setup.
+    safety.armWatchdog();
 
     Serial.println("[Main] Setup complete. Entering control loop.");
     statusLed.setPattern(LedPattern::SLOW_BLINK);   // connecting to broker

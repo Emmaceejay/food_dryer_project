@@ -69,6 +69,31 @@ inline const char* heatPhaseStr(HeatPhase p) {
     return p == HeatPhase::BOOST ? "boost" : "maintain";
 }
 
+// ── Heater mode (user-selectable phase lock) ─────────────────────────
+// AUTO: existing hysteresis state machine picks BOOST/MAINTAIN by temp
+//       (see main.cpp evaluateHeatPhase()) — the default.
+// BOOST: phase pinned to BOOST — both heater+fan units always run
+//        together whenever heat is called for ("fast heating and drying").
+//        Still cycles on/off within the target+hysteresis band and is
+//        still fully subject to the SafetyMonitor gate — this locks
+//        which channels heat uses, it cannot bypass any safety check.
+// POWER_SAVER: phase pinned to MAINTAIN — only the power-saver unit ever
+//              runs, boost never engages, even during initial ramp
+//              ("slow and power conservative", useful on battery/solar).
+enum class HeaterMode : uint8_t {
+    AUTO        = 0,
+    BOOST       = 1,
+    POWER_SAVER = 2
+};
+
+inline const char* heaterModeStr(HeaterMode m) {
+    switch (m) {
+        case HeaterMode::BOOST:       return "boost";
+        case HeaterMode::POWER_SAVER: return "power_saver";
+        default:                      return "auto";
+    }
+}
+
 // ── Power-restore behaviour on restart mid-cycle ─────────────────────
 enum class PowerRestoreMode : uint8_t {
     REQUIRE_RESUME = 0,   // Default: heater needs explicit "resume" command
@@ -89,6 +114,7 @@ struct PendingCommand {
     bool   setFan1Auto       = false;
     bool   heaterForceOff    = false;   // true = force_off override
     bool   heaterAuto        = false;   // true = cancel force_off
+    String newHeaterMode     = "";      // "auto"|"boost"|"power_saver"
     String cycleAction       = "";      // "start"|"pause"|"resume"|"stop"
     bool   ackAlerts         = false;
 
@@ -123,6 +149,7 @@ struct DryerState {
     uint8_t heater1DutyPct      = 0;     // rolling avg over INTERVAL_DUTY_WINDOW_MS
     uint8_t heater2DutyPct      = 0;
     HeatPhase heatPhase         = HeatPhase::BOOST;
+    HeaterMode heaterMode       = HeaterMode::AUTO;  // user-selected phase lock, see evaluateHeatPhase()
     bool    heaterForceOff      = false; // app-commanded force-off override, both channels
     bool    heaterControlEnabled = true; // SafetyMonitor permission gate, both channels
 
