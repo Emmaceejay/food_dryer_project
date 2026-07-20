@@ -56,13 +56,27 @@ export class DryerMqttClient {
     this.setState('idle');
   }
 
+  /**
+   * Manual "refresh": tears down and re-opens the connection right away.
+   * Re-subscribing re-delivers every retained message (status, announce,
+   * telemetry, alerts) immediately, instead of waiting for the device's
+   * own next publish — the fastest way to force fresh data into view.
+   */
+  reconnectNow(): void {
+    if (!this.lastConfig) return;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.client?.end(true);
+    this.backoffMs = INITIAL_BACKOFF_MS;
+    this.openConnection(this.lastConfig);
+  }
+
   /** Subscribes to the standard device topics for the given device id. */
   subscribeDevice(deviceId: string): void {
     const topics = deviceTopics(deviceId);
-    this.client?.subscribe(
-      [topics.status, topics.announce, topics.telemetry, topics.alerts],
-      { qos: 1 },
-    );
+    const list = [topics.announce, topics.telemetry, topics.alerts];
+    this.client?.subscribe(list, { qos: 1 }, (err) => {
+      if (err) console.error('[mqtt] subscribe failed', list, err);
+    });
   }
 
   /** Briefly subscribes to wildcard announce/status topics for device discovery. */

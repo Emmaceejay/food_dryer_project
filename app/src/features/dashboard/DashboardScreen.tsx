@@ -20,9 +20,18 @@ const TARGET_TEMP_MIN = 35;
 const TARGET_TEMP_MAX = 80;
 const DEFAULT_TARGET_TEMP = 57.5;
 
+// Telemetry is retained on the broker and only republishes while a cycle
+// is active (or on a command) — if the device dies mid-cycle (power loss,
+// crash) rather than stopping cleanly, the last snapshot can claim
+// "running"/"fan on" forever with nothing left to correct it. 3x the
+// active-cycle publish cadence (60s) is a generous margin before treating
+// "is something currently happening" claims as no longer trustworthy —
+// purely informational fields (temps, target, profile) are left as-is.
+const STALE_ACTIVITY_MS = 3 * 60_000;
+
 export function DashboardScreen() {
   const { commands, connState } = useConnection();
-  const { telemetry, telemetryReceivedAtMs, deviceOnline } = useDevice();
+  const { telemetry, telemetryReceivedAtMs } = useDevice();
   const now = useNow();
 
   // The dashboard always renders its full structure — gauges, sliders,
@@ -41,23 +50,18 @@ export function DashboardScreen() {
   const liveElapsedSec = (telemetry?.elapsed_sec ?? 0) + (telemetry?.cycle_state === 'running' ? driftSec : 0);
   const liveRemainingSec = Math.max(0, (telemetry?.estimated_remaining_sec ?? 0) - driftSec);
 
-  const powerOn = telemetry ? telemetry.cycle_state === 'running' || telemetry.cycle_state === 'paused' : false;
-  const showPause = telemetry?.cycle_state === 'running';
-  const showResume = telemetry?.cycle_state === 'paused' || telemetry?.cycle_state === 'interrupted';
-  // Telemetry is retained on the broker, so a stale snapshot can arrive
-  // immediately even while the device itself is offline — flag that clearly
-  // rather than presenting old numbers as live.
-  const isStale = deviceOnline === false;
+  // See STALE_ACTIVITY_MS above — undefined telemetryReceivedAtMs (never
+  // connected yet) is correctly treated as "not fresh" here too.
+  const isFresh =
+    telemetryReceivedAtMs !== undefined && now - telemetryReceivedAtMs < STALE_ACTIVITY_MS;
+  const cycleState = isFresh ? telemetry?.cycle_state : undefined;
+
+  const powerOn = cycleState === 'running' || cycleState === 'paused';
+  const showPause = cycleState === 'running';
+  const showResume = cycleState === 'paused' || cycleState === 'interrupted';
 
   return (
     <div className={styles.screen}>
-      {isStale && (
-        <div className={styles.staleBanner}>
-          Device offline — showing last known reading
-          {telemetryReceivedAtMs && ` from ${new Date(telemetryReceivedAtMs).toLocaleTimeString()}`}
-        </div>
-      )}
-
       <AlertBanner
         alerts={telemetry?.alerts_active ?? []}
         onAcknowledge={() => commands?.ackAlerts()}
@@ -116,13 +120,14 @@ export function DashboardScreen() {
       <div className={styles.grid}>
         <TempHumidityCard tempInlet={telemetry?.temp_inlet} humidityInlet={telemetry?.humidity_inlet} />
         <HeaterCard
-          heater1On={telemetry?.heater1_on ?? false}
+          heater1On={isFresh && (telemetry?.heater1_on ?? false)}
           heater1DutyPct={telemetry?.heater1_duty_pct ?? 0}
-          heater2On={telemetry?.heater2_on ?? false}
+          heater2On={isFresh && (telemetry?.heater2_on ?? false)}
           heater2DutyPct={telemetry?.heater2_duty_pct ?? 0}
           heatPhase={telemetry?.heat_phase}
+          heaterMode={telemetry?.heater_mode}
         />
-        <FanCard running={(telemetry?.fan1_speed_pct ?? 0) > 0} rpm={telemetry?.fan1_rpm ?? -1} />
+        <FanCard running={isFresh && (telemetry?.fan1_speed_pct ?? 0) > 0} />
         <DryProgressCard
           dryProgressPct={telemetry?.dry_progress_pct ?? 0}
           moistureDeltaGm3={telemetry?.moisture_delta_gm3 ?? null}

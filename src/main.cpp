@@ -42,6 +42,11 @@ static CycleManager       cycle;
 static WiFiManager_App    wifi;
 static MqttManager        mqtt;
 
+// ── Deferred command-confirmation publish ──────────────────────────────
+// Set by processCommand(), consumed one loop() iteration later — see its
+// comment for why this can't just publish immediately.
+static bool pendingCommandConfirm = false;
+
 // ── Battery ADC ────────────────────────────────────────────────────────
 static unsigned long lastBatReadMs = 0;
 
@@ -63,9 +68,10 @@ static void checkFactoryReset() {
             bootButtonHeld      = true;
             bootButtonPressedMs = millis();
         } else if (millis() - bootButtonPressedMs >= FACTORY_RESET_HOLD_MS) {
-            Serial.println("[Main] !! FACTORY RESET triggered — wiping config & creds.");
+            Serial.println("[Main] !! FACTORY RESET triggered — wiping config.");
             config.factoryReset();
-            wifi.eraseAndReboot();   // resets WiFi creds and restarts
+            delay(300);
+            ESP.restart();
         }
     } else {
         bootButtonHeld = false;
@@ -152,10 +158,6 @@ static void updateLedPattern() {
         statusLed.setPattern(LedPattern::FAST_BLINK);
         return;
     }
-    if (wifi.isPortalActive()) {
-        statusLed.setPattern(LedPattern::PORTAL_SOLID);
-        return;
-    }
     if (!wifi.isConnected() || !state.mqttConnected) {
         statusLed.setPattern(LedPattern::SLOW_BLINK);
         return;
@@ -187,8 +189,13 @@ static void processCommand() {
 
     // ── profile selection ─────────────────────────────────────────────
     if (!cmd.setProfile.isEmpty()) {
+        Serial.println("[Main] Profile command received from app: '" + cmd.setProfile + "'");
         if (profiles.selectProfile(cmd.setProfile, state, fans)) {
             config.setLastProfileId(state.activeProfile);
+            Serial.printf("[Main] Applied to MCU: target_temp=%.1f°C, dry_threshold=%.2f g/m3\n",
+                          state.targetTemp, state.dryDoneThresholdGm3);
+        } else {
+            Serial.println("[Main] Profile command rejected — unknown id.");
         }
     }
 
@@ -252,6 +259,17 @@ static void processCommand() {
     }
 
     cmd.clear();
+
+    // Confirm the change once the actuators have actually caught up,
+    // rather than publishing right here. evaluateHeatPhase()/fans.update()/
+    // applyFanAutoMode() (steps 4-5) already ran EARLIER this same loop()
+    // iteration, before this command was applied — publishing immediately
+    // here would capture fan1_speed_pct/heater state from BEFORE the
+    // change (e.g. a "stop" confirmation that still shows the fan running,
+    // permanently, since telemetry no longer republishes once idle). The
+    // flag is checked after step 5 on the NEXT iteration instead, once
+    // those actuator functions have re-run against the new state.
+    pendingCommandConfirm = true;
 }
 
 // ╔══════════════════════════════════════════════════════════════════════╗
@@ -286,20 +304,16 @@ void setup() {
     // ── MQTT init (config only — no network I/O yet) ───────────────────
     // Computes device identity from the efuse MAC and prepares topic
     // strings/PubSubClient config; the actual broker connection happens
-    // later in loop() once WiFi is up. Done BEFORE wifi.init() so the
-    // captive-portal AP name below gets the real device name instead of
-    // a placeholder — mqtt.deviceName() is only populated after this call.
+    // later in loop() once WiFi is up.
     mqtt.init(config);
     mqtt.bindState(&state);
 
-    // ── WiFi (blocking until connected; portal reopens rather than
-    //    timing out — see WiFiManager_App::init()) ──────────────────────
-    statusLed.setPattern(LedPattern::PORTAL_SOLID);
-    wifi.init(mqtt.deviceName(), config.getAuthToken());
+    // ── WiFi (blocking until connected — see WiFiManager_App::init()) ──
+    wifi.init();
 
     // Arm the hardware watchdog only now, AFTER the blocking initial WiFi
-    // connect/portal above has finished — see SafetyMonitor::armWatchdog()
-    // for why arming it any earlier caused spurious reboots during setup.
+    // connect above has finished — see SafetyMonitor::armWatchdog() for
+    // why arming it any earlier caused spurious reboots during setup.
     safety.armWatchdog();
 
     Serial.println("[Main] Setup complete. Entering control loop.");
@@ -322,13 +336,13 @@ void setup() {
 // ╚══════════════════════════════════════════════════════════════════════╝
 void loop() {
     // 1. Safety first — cheap comparisons, feeds WDT
-    safety.update(state, heater, fans);
+    safety.update(state, heater);
 
     // 2. Read sensors (rate-capped; updates state.tempChamber etc.)
     sensors.update(state);
 
     // 3. Safety second pass — now has fresh sensor data
-    safety.update(state, heater, fans);
+    safety.update(state, heater);
 
     // 4. Heat-phase state machine — tells HeaterController what each channel wants
     evaluateHeatPhase();
@@ -337,6 +351,15 @@ void loop() {
     heater.update(state);
     fans.update(state);
     applyFanAutoMode();
+
+    // 5b. Fire any command confirmation queued by LAST iteration's
+    // processCommand() — deferred exactly one iteration so it publishes
+    // only after the actuator calls above have re-run against the new
+    // state (see processCommand()'s comment).
+    if (pendingCommandConfirm) {
+        pendingCommandConfirm = false;
+        mqtt.publishTelemetry(state);
+    }
 
     // 6. Cycle time tracking and checkpoint saves
     cycle.update(state, config);

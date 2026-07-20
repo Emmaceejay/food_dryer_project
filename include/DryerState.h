@@ -17,12 +17,15 @@
 #define ALERT_OVERTEMP               0x01   // Chamber ≥ OVERTEMP_CUTOFF_C
 #define ALERT_SENSOR_FAULT_CHAMBER   0x02   // Chamber DHT22 failed N reads
 #define ALERT_SENSOR_FAULT_INLET     0x04   // Inlet DHT22 failed N reads
-#define ALERT_FAN_STALL_FAN1         0x08   // Exhaust fan stalled while commanded on (4-wire only)
+                                            // 0x08 — reserved, was ALERT_FAN_STALL_FAN1 (requires
+                                            // RPM/tach sensing, which requires PWM fan wiring —
+                                            // this build has neither, relay-only fan control)
                                             // 0x10 — reserved, was ALERT_FAN_STALL_FAN2 (fan2
                                             // hardware removed; heater+fan combo units no longer
                                             // have an independently monitorable fan channel)
 #define ALERT_RESUMED_AFTER_RESTART  0x20   // Informational: power-loss recovery
-#define ALERT_THERMAL_FUSE_TRIPPED   0x40   // Physical hardware fuse status (GPIO 34)
+                                            // 0x40 — reserved, was ALERT_THERMAL_FUSE_TRIPPED
+                                            // (no physical thermal fuse in this build)
 #define ALERT_DRY_COMPLETE           0x80   // Informational: ΔAH held below profile threshold —
                                             // batch is done. Does NOT cut the heater; cycle
                                             // transitions to COMPLETED which stops heating.
@@ -140,7 +143,6 @@ struct DryerState {
     // Fan state (single exhaust fan — heater+fan combo units' integrated
     // fans are not independently controlled, see HeaterController)
     uint8_t fan1SpeedPct   = 0;
-    int16_t fan1Rpm        = -1;    // -1 = RPM not available (2-wire backend)
     FanMode fan1Mode       = FanMode::AUTO;
 
     // Heater state — two independent channels, see HeaterController

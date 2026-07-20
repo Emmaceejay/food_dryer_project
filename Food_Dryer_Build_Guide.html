@@ -353,11 +353,9 @@
                     │ LEFT      │ │ RIGHT    │ │ EXHAUST FAN  │
                     │ HEATER+FAN│ │ HEATER+  │ │ (2-wire,     │
                     │ (≈200W)   │ │ FAN(≈200W)│ │  relay-driven)│
-                    │ + thermal │ │ + thermal│ └──────┬───────┘
-                    │   fuse    │ │   fuse   │        │
-                    └─────┬─────┘ └────┬─────┘        │
+                    └─────┬─────┘ └────┬─────┘ └──────┬───────┘
                           │ relay      │ relay         │ relay
-                          │ GPIO23     │ GPIO25        │ GPIO17
+                          │ GPIO23     │ GPIO25        │ GPIO5
                           │(power-saver)│  (boost)     │
                     ┌─────▼────────────▼────────────────▼──────┐
                     │              ESP32 (upesy_wroom)          │
@@ -365,19 +363,22 @@
                     │  SensorManager (2×DHT22) → chamber temp   │
                     │  CycleManager, DryingProfileManager       │
                     │  ConfigManager (NVS) · WiFiManager_App    │
+                    │  (compile-time WiFi + private MQTT broker)│
                     │  MqttManager ⇄ MQTT broker ⇄ mobile app   │
                     └────────────────────────────────────────────┘
     </pre>
 
-    <h3>Three Safety Layers</h3>
+    <h3>Two Safety Layers</h3>
+    <p>This build has <strong>no physical thermal fuse</strong> — the firmware's 85°C
+    overtemp cutoff is the only hard temperature ceiling. Unlike a hardware fuse, it
+    depends on the chamber DHT22 reading correctly and the firmware itself running.</p>
     <table>
         <thead><tr><th>Layer</th><th>Type</th><th>Behaviour</th></tr></thead>
-        <tr><td><strong>1 — Hardware</strong></td><td>Physical thermal fuse, one per heater unit</td><td>Trips at 95–105°C, cuts that unit's 12V feed permanently. Works even with the ESP32 dead or unplugged.</td></tr>
-        <tr><td><strong>2 — Firmware overtemp</strong></td><td><code>SafetyMonitor</code></td><td>85°C chamber cutoff — latches both heater relays off until temp recovers <em>and</em> the operator acknowledges.</td></tr>
-        <tr><td><strong>3 — Two-gate design</strong></td><td><code>HeaterController</code></td><td>Each relay only goes HIGH when SafetyMonitor's shared permission gate <em>and</em> that channel's own heat-phase "want heat" gate are both true.</td></tr>
+        <tr><td><strong>1 — Firmware overtemp</strong></td><td><code>SafetyMonitor</code></td><td>85°C chamber cutoff — latches both heater relays off until temp recovers <em>and</em> the operator acknowledges.</td></tr>
+        <tr><td><strong>2 — Two-gate design</strong></td><td><code>HeaterController</code></td><td>Each relay only goes HIGH when SafetyMonitor's shared permission gate <em>and</em> that channel's own heat-phase "want heat" gate are both true.</td></tr>
     </table>
 
-    <p>Full detail on all five firmware safety layers (including sensor-fault and watchdog) is in
+    <p>Full detail on all firmware safety layers (including sensor-fault and watchdog) is in
     Design Document Section 10. Both heater relay channels are cut together by the same
     <code>SafetyMonitor</code> permission gate described there.</p>
 </div>
@@ -402,8 +403,7 @@
     <h3>Heating &amp; Airflow</h3>
     <table>
         <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
-        <tr><td>12V DC combo heater+fan unit</td><td>2</td><td>Dual-element, ~80×80mm face, ≈200W in service per unit (300W max, unused). <strong>Confirm the heating element is genuinely PTC ceramic (self-limiting) before purchase</strong> — see Section 10, finding #3.</td><td>Design Doc §6. One switch/element per unit wired to its relay; second switch physically disconnected.</td></tr>
-        <tr><td>Hardware thermal fuse / cutoff</td><td>2</td><td>95–105°C trip, rated for the heater unit's current (≥16.7A)</td><td>One per heater unit, in series with its 12V feed. Wiring detail in Section 6.</td></tr>
+        <tr><td>12V DC combo heater+fan unit</td><td>2</td><td>Dual-element, ~80×80mm face, ≈200W in service per unit (300W max, unused). <strong>Confirm the heating element is genuinely PTC ceramic (self-limiting) before purchase</strong> — see Section 10, finding #3.</td><td>Design Doc §6. One switch/element per unit wired to its relay; second switch physically disconnected. No hardware thermal fuse in this build — see the safety note in Section 2.</td></tr>
         <tr><td>Standalone exhaust fan</td><td>1</td><td>12V, 2-wire (matches active <code>FAN_WIRING_RELAY</code> backend)</td><td>Design Doc §7. Top-center roof mount.</td></tr>
         <tr><td>Duct hose (fresh-air intake)</td><td>2</td><td>Sized to ≥ heater unit's fan opening diameter (confirm actual CFM spec)</td><td>Design Doc §5</td></tr>
         <tr><td>Stainless mesh sheet, 1mm</td><td>1 sheet</td><td>Enough for 2 duct-intake screens + 2 hot-face guard grilles</td><td>Design Doc §5, §6, §9</td></tr>
@@ -415,8 +415,8 @@
         <thead><tr><th>Item</th><th>Qty</th><th>Spec</th><th>Notes</th></tr></thead>
         <tr><td>Relay module</td><td>1</td><td>3-channel, ≥20A per channel, 12V coil, opto-isolated inputs</td><td>Exactly 3 channels needed: left heater (power-saver unit), right heater (boost unit), exhaust fan. There is no separate fan2 channel — each heater+fan combo unit's integrated fan shares its unit's relay.</td></tr>
         <tr><td>Silicone wire, 2.5mm²</td><td>as needed</td><td>Heat-resistant, rated ≥12V/20A</td><td>Both heater relay channels (Design Doc §6 spec table)</td></tr>
-        <tr><td>Silicone wire, lighter gauge</td><td>as needed</td><td>Rated for exhaust fan current + all signal wiring</td><td>Exhaust fan, DHT22 signal lines, thermal-fuse sense lines</td></tr>
-        <tr><td>Main fuse/breaker</td><td>1</td><td>Sized to total system draw (see sizing note below)</td><td>Upstream of the 12V distribution bus, not a substitute for the per-heater thermal fuses</td></tr>
+        <tr><td>Silicone wire, lighter gauge</td><td>as needed</td><td>Rated for exhaust fan current + all signal wiring</td><td>Exhaust fan, DHT22 signal lines</td></tr>
+        <tr><td>Main fuse/breaker</td><td>1</td><td>Sized to total system draw (see sizing note below)</td><td>Upstream of the 12V distribution bus. This is the only physical overcurrent protection in this build — see the safety note in Section 2.</td></tr>
         <tr><td>12V / 100Ah battery</td><td>1</td><td>Deep-cycle</td><td>See sizing note below — heater draw has grown since this capacity was chosen</td></tr>
         <tr><td>Solar panel + charge controller</td><td>1 system</td><td>Sized to your site's irradiance and daily drying duty cycle</td><td>Out of scope to size exactly here — see note below</td></tr>
     </table>
@@ -475,11 +475,6 @@
         to it.
     </div>
 
-    <p>Both heater units' hardware thermal fuses can share the existing single
-    <code>PIN_THERMAL_CUTOFF</code> (GPIO34) sense input if their sense contacts are wired in
-    <strong>series</strong> (see Section 6) — this only means a trip can't tell you <em>which</em>
-    unit tripped; see Section 10, finding #4, for the optional per-unit upgrade.</p>
-
     <p>To bench-test with only one heater unit wired, that's fine — flash as-is, wire only the left
     (power-saver) unit to GPIO23, and leave the right (boost) unit unwired; MAINTAIN alone will
     still hold temperature, it just won't reach the fast BOOST ramp. Do not wire the right unit to
@@ -498,12 +493,17 @@
     <ul>
         <li>PlatformIO — either the VSCode extension, or the <code>pio</code> CLI</li>
         <li>Project already declares all library dependencies in <code>platformio.ini</code>
-        (DHT sensor library, Adafruit Unified Sensor, PubSubClient, ArduinoJson, WiFiManager) —
+        (DHT sensor library, Adafruit Unified Sensor, PubSubClient, ArduinoJson) —
         PlatformIO fetches them automatically on first build, no manual library install needed</li>
     </ul>
 
     <h3>Before building</h3>
     <ol>
+        <li>Edit <code>WIFI_SSID</code> / <code>WIFI_PASSWORD</code> in <code>include/Config.h</code> to
+        match your network. WiFi credentials are compile-time constants — there is no captive portal or
+        runtime WiFi setup; changing networks means editing these and reflashing.</li>
+        <li>Edit <code>MQTT_DEFAULT_HOST</code> / <code>_PORT</code> / <code>_TLS</code> / <code>_USER</code>
+        / <code>_PASS</code> in <code>Config.h</code> to match your MQTT broker.</li>
         <li>Confirm <code>include/Config.h</code>'s <code>FAN_WIRING_*</code> selection matches your actual
         fan wiring. <code>FAN_WIRING_RELAY</code> is currently active, which matches the standalone
         2-wire exhaust fan in this design — leave it unless your exhaust fan wiring differs.</li>
@@ -527,19 +527,15 @@ pio device monitor -b 115200
 
     <h3>What happens on first boot</h3>
     <ol>
-        <li>A 32-character hex auth token is generated and stored in NVS — printed to serial and
-        shown on the WiFi captive-portal page. Record it; the mobile app needs it to send
-        <code>config</code>-topic commands.</li>
-        <li>No saved WiFi credentials → the device opens a <code>Dryer_XXXXXX</code> access point
-        (captive portal) for up to 180 seconds. Connect a phone to it, pick your home network, and
-        enter its password.</li>
-        <li>After that one-time setup, the device auto-connects to the saved network on every
-        subsequent boot — the portal only reappears after a factory reset (hold the BOOT button
-        5 seconds).</li>
-        <li>Default MQTT broker is HiveMQ's public broker (<code>broker.hivemq.com</code>) — fine for
-        development, but switch to a private broker before any real food-safety use (Design Doc
-        cover page note). Do this via a <code>config</code>-topic MQTT command (Section 9) rather than
-        editing <code>Config.h</code>, so it survives without reflashing.</li>
+        <li>A 32-character hex auth token is generated and stored in NVS — printed to serial at
+        startup. Record it; the mobile app needs it to send <code>config</code>-topic commands.</li>
+        <li>The device connects directly to the WiFi network baked into <code>Config.h</code>
+        (<code>WIFI_SSID</code> / <code>WIFI_PASSWORD</code>) — no captive portal, no runtime setup.
+        If those credentials are wrong, it blocks at boot retrying indefinitely; fix
+        <code>Config.h</code> and reflash.</li>
+        <li>MQTT broker host/port/TLS/credentials also come from <code>Config.h</code>
+        (<code>MQTT_DEFAULT_*</code>) by default, but can be changed afterwards via a
+        <code>config</code>-topic MQTT command (Section 9) without reflashing.</li>
     </ol>
 </div>
 
@@ -554,14 +550,14 @@ pio device monitor -b 115200
         <thead><tr><th>GPIO</th><th>Direction</th><th>Function</th><th>Notes</th></tr></thead>
         <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
         <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
-        <tr><td>GPIO 17</td><td>Output</td><td>Exhaust fan relay</td><td>Active per <code>RELAY_ACTIVE_HIGH/LOW</code>; runs full drying cycle</td></tr>
+        <tr><td>GPIO 5</td><td>Output</td><td>Exhaust fan relay</td><td>Active per <code>RELAY_ACTIVE_HIGH/LOW</code>; runs full drying cycle</td></tr>
         <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Runs alone during MAINTAIN phase. ≥20A relay.</td></tr>
         <tr><td>GPIO 25</td><td>Output</td><td>Right heater+fan relay — boost unit</td><td>Only on during BOOST phase (see Section 4). ≥20A relay. Confirm against board silkscreen before flashing.</td></tr>
-        <tr><td>GPIO 34</td><td>Input</td><td>Hardware thermal fuse sense (both units, wired in series)</td><td>Input-only ADC1 pin; external pull-up to 3.3V</td></tr>
+        <tr><td>GPIO 34</td><td>—</td><td>Unused</td><td>Freed up — was thermal fuse sense in earlier builds; this build has no physical thermal fuse</td></tr>
         <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Via 100kΩ/27kΩ divider only — never connect 12V directly</td></tr>
         <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns per Section 12 appendix</td></tr>
         <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5s to reset</td></tr>
-        <tr><td>GPIO 5</td><td>Input</td><td>Fan tach — reserved, unused</td><td>Only used if you switch to <code>FAN_WIRING_4PIN_PWM_TACH</code></td></tr>
+        <tr><td>GPIO 17</td><td>—</td><td>Unused</td><td>Freed up — was exhaust fan tach sense in earlier builds; this build has no PWM/tach fan wiring</td></tr>
     </table>
 
     <h3>Relay module wiring</h3>
@@ -570,30 +566,14 @@ pio device monitor -b 115200
         spec) and GND. <strong>Share a common ground</strong> between the ESP32 and the 12V relay side —
         without it, GPIO signals have no reference and relays will chatter or not switch reliably.</li>
         <li>GPIO23 → left (power-saver) heater relay's trigger input. GPIO25 → right (boost) heater
-        relay's trigger input. GPIO17 → exhaust fan relay's trigger input.</li>
+        relay's trigger input. GPIO5 → exhaust fan relay's trigger input.</li>
         <li>Each relay's COM terminal to the 12V distribution bus (through the main fuse/breaker).</li>
-        <li>Each heater relay's NO terminal → that heater unit's "+12V in" leg → <strong>through that
-        unit's own physical thermal fuse</strong> → into the unit itself. The fuse sits in series with
-        the power path, not just tapped onto a sense line — it must be able to physically break the
-        circuit.</li>
-        <li>Exhaust fan relay's NO terminal → exhaust fan's +12V lead directly (no fuse required beyond
-        the main system fuse — this fan draws far less current and isn't a fire-risk element).</li>
+        <li>Each heater relay's NO terminal → that heater unit's "+12V in" leg, directly into the
+        unit itself. No thermal fuse in this build (see the safety note in Section 2) — the main
+        system fuse/breaker upstream is the only physical overcurrent protection.</li>
+        <li>Exhaust fan relay's NO terminal → exhaust fan's +12V lead directly (this fan draws far
+        less current and isn't a fire-risk element).</li>
     </ol>
-
-    <div class="correction-box">
-        <strong>Wire both thermal fuse sense lines in SERIES, not parallel</strong>
-        With two independent heater units sharing one sense GPIO (34), the sense wiring matters:
-        <code>SafetyMonitor</code> reads <code>fuseTripped = (digitalRead(PIN_THERMAL_CUTOFF) == HIGH)</code>
-        against normally-closed (NC) fuse contacts. Wiring both units' NC sense contacts in
-        <strong>series</strong> means the line only reads LOW (fuse OK) when <em>both</em> are intact —
-        either one tripping breaks the series path and correctly reads HIGH (tripped). Wiring them in
-        <strong>parallel</strong> would be wrong: with NC contacts, one fuse tripping open still leaves
-        the other closed path conducting, so the line would keep reading LOW (fuse OK) even though one
-        unit's fuse has actually blown — a silent loss of that safety indicator. This isn't
-        obvious from either document alone, which is why it's called out here explicitly. If you want
-        to know <em>which</em> unit tripped (not just that one did), wire each fuse's sense line to its
-        own separate GPIO instead — a worthwhile upgrade, but not required for basic safety.
-    </div>
 
     <h3>DHT22 sensor wiring</h3>
     <ul>
@@ -667,8 +647,9 @@ pio device monitor -b 115200
     <ol>
         <li>Power the ESP32 and sensors only — heater relays not yet connected to the 12V bus.</li>
         <li>Confirm serial log shows boot, auth token generation, DHT22 init messages.</li>
-        <li>Confirm the <code>Dryer_XXXXXX</code> captive portal appears; complete WiFi provisioning.</li>
-        <li>Confirm MQTT connects (telemetry starts publishing every 30s to <code>devices/{MAC}/telemetry</code>).</li>
+        <li>Confirm the device connects to WiFi using the credentials baked into <code>Config.h</code>.</li>
+        <li>Confirm MQTT connects, then start a cycle and confirm telemetry publishes (every 60s while
+        active, plus immediately on any command) to <code>devices/{MAC}/telemetry</code>.</li>
     </ol>
 
     <h3>Stage 2 — Relay sanity check (heaters still disconnected)</h3>
@@ -706,16 +687,6 @@ pio device monitor -b 115200
             <td>Within 3 consecutive failed reads (~7.5s at the 2.5s poll interval), heater is cut and <code>ALERT_SENSOR_FAULT_CHAMBER</code> raised; reconnecting auto-clears it</td>
         </tr>
         <tr>
-            <td>Fan stall detection</td>
-            <td><strong>Not testable as currently wired</strong> — <code>FAN_WIRING_RELAY</code> has no RPM feedback, so this layer is inactive. See Section 10, finding #3.</td>
-            <td>N/A under the current wiring backend</td>
-        </tr>
-        <tr>
-            <td>Hardware thermal fuse sense</td>
-            <td>Before installing each fuse, verify its NC continuity with a multimeter; after wiring, briefly open one fuse's leads (bench only, unit not powered) and confirm the sense GPIO reads tripped</td>
-            <td><code>ALERT_THERMAL_FUSE_TRIPPED</code> raised in telemetry</td>
-        </tr>
-        <tr>
             <td>Watchdog</td>
             <td>Not practically testable without deliberately hanging <code>loop()</code> in a test build</td>
             <td>Device reboots into a safe (heater-off) state if <code>loop()</code> ever stalls &gt;10s</td>
@@ -751,14 +722,13 @@ pio device monitor -b 115200
     <h3>Config topic fields (require <code>auth_token</code>)</h3>
     <table>
         <thead><tr><th>Field</th><th>Effect</th></tr></thead>
-        <tr><td><code>mqtt_host</code>, <code>mqtt_port</code>, <code>mqtt_use_tls</code>, <code>mqtt_user</code>, <code>mqtt_pass</code></td><td>Switch broker — do this to move off the default public HiveMQ broker before real use</td></tr>
+        <tr><td><code>mqtt_host</code>, <code>mqtt_port</code>, <code>mqtt_use_tls</code>, <code>mqtt_user</code>, <code>mqtt_pass</code></td><td>Switch broker at runtime without reflashing — <code>Config.h</code>'s <code>MQTT_DEFAULT_*</code> values are only the initial default</td></tr>
         <tr><td><code>custom_profile</code></td><td>Object with <code>id</code> (<code>custom_0</code>–<code>custom_4</code>), <code>label</code>, <code>target_temp</code>, optional <code>food_category</code> (<code>"meat"</code>/<code>"fish"</code> raises the safety floor to 60°C), fan speed, durations. <strong>See Section 10, finding #1 — this data does not fully survive a reboot today.</strong></td></tr>
     </table>
 
-    <h3>Telemetry (published every 30s + on change, to <code>devices/{MAC}/telemetry</code>)</h3>
+    <h3>Telemetry (published every 60s while a cycle is active + on command/alert change, to <code>devices/{MAC}/telemetry</code>)</h3>
     <p>Includes: <code>temp_inlet</code>, <code>humidity_inlet</code>, <code>temp_chamber</code>,
     <code>humidity_chamber</code>, <code>fan1_speed_pct</code>,
-    <code>fan1_rpm</code> (-1 if not available under the current wiring),
     <code>heater1_on</code>/<code>heater1_duty_pct</code> (power-saver unit),
     <code>heater2_on</code>/<code>heater2_duty_pct</code> (boost unit),
     <code>heat_phase</code> (<code>"boost"</code>/<code>"maintain"</code>),
@@ -795,42 +765,34 @@ pio device monitor -b 115200
     </div>
 
     <div class="correction-box">
-        <span class="badge badge-note">Note</span><strong>#2 — Fan speed percentages are inert under the currently active wiring backend</strong>
-        <code>DryingProfiles.h</code> defines a fan speed per food type. But <code>Config.h</code> has
-        <code>FAN_WIRING_RELAY</code> active, and under that backend <code>FanController::setFan1Speed()</code>
-        treats any percentage &gt;0 as simply "relay closed" (full ON) — there is no partial speed. Every
-        profile's exhaust fan therefore runs at 100% regardless of its specified percentage; the value is
-        stored and reported in telemetry but has no physical effect. This isn't unsafe (full-speed exhaust
-        is fine), but an operator adjusting the fan-speed slider in the app will see no change, which will
-        look like a bug from the outside. <strong>Fix (optional):</strong> either document this limitation
-        in the app's UI, or switch to <code>FAN_WIRING_2PIN_MOSFET</code> if true variable-speed exhaust
-        control is wanted — that requires different physical wiring (MOSFET low-side switch instead of a
-        relay), so it's a wiring decision, not just a firmware flag.
+        <span class="badge badge-note">Note</span><strong>#2 — Fan speed percentages are inert — exhaust fan is on/off only, permanently</strong>
+        <code>DryingProfiles.h</code> defines a fan speed per food type, but the exhaust fan is a plain
+        2-wire relay (on/off only, no PWM anywhere in this build — see the safety note in Section 2).
+        <code>FanController::setFan1Speed()</code> treats any percentage &gt;0 as simply "relay closed"
+        (full ON) — there is no partial speed, and no alternate wiring backend to switch to. Every
+        profile's exhaust fan therefore runs at 100% regardless of its specified percentage; the value
+        is stored and reported in telemetry but has no physical effect. This isn't unsafe (full-speed
+        exhaust is fine), but an operator adjusting the fan-speed slider in the app will see no change,
+        which will look like a bug from the outside unless documented.
     </div>
 
     <div class="correction-box">
-        <span class="badge badge-gap">Gap</span><strong>#3 — No firmware-level supervision of the heater units' own integrated fans</strong>
+        <span class="badge badge-gap">Gap</span><strong>#3 — No firmware-level supervision of the heater units' own integrated fans, and no hardware backstop either</strong>
         Each heater+fan combo unit's internal fan is wired across the same relay contact as its heating
         element — one electrical circuit, with no separate feedback line to the ESP32.
-        <code>FanController</code>'s stall detection only exists under <code>FAN_WIRING_4PIN_PWM_TACH</code>
-        and only monitors the standalone exhaust fan (Fan1 in firmware terms) — it has no visibility
+        <code>FanController</code> has no stall/RPM detection at all in this build (that would require
+        tach sensing, which requires PWM fan wiring — neither exists here) and only ever controlled the
+        standalone exhaust fan (Fan1 in firmware terms) — it never had visibility
         into either heater unit's internal fan at all. If a heater unit's internal fan seized while its
-        heating element stayed powered, firmware cannot detect it. The only backstops are the per-unit
-        hardware thermal fuse (Design Doc §6/9) and whatever self-limiting behavior the heating element
-        itself has. <strong>Action, not a code fix:</strong> before purchasing, confirm the heater element is
-        genuinely PTC ceramic (resistance rises steeply with temperature, capping power draw even without
-        airflow) rather than a plain resistive/nichrome element, which has no such self-limiting behavior
-        and would depend entirely on the thermal fuse. Do not omit the per-unit thermal fuse under any
-        circumstances.
-    </div>
-
-    <div class="correction-box">
-        <span class="badge badge-note">Note</span><strong>#4 — Shared thermal-fuse sense line loses per-unit diagnostics</strong>
-        Wiring both units' fuse sense contacts in series into the single GPIO34 (Section 6) is correct
-        and sufficient for safety — either trip is detected. What it doesn't give you is <em>which</em>
-        unit tripped; <code>ALERT_THERMAL_FUSE_TRIPPED</code> in telemetry can't distinguish left from
-        right. If per-unit diagnostics matter to you, this requires a second GPIO input and a firmware
-        change to add a second checked sense line — a nice-to-have, not a safety requirement.
+        heating element stayed powered, firmware cannot detect it directly — <code>SafetyMonitor</code>'s
+        85°C chamber cutoff would eventually catch the resulting temperature rise, but only once the
+        chamber itself has actually heated up that much. This build has <strong>no physical thermal
+        fuse</strong> as a hardware-independent backstop, so the heating element's own self-limiting
+        behavior matters more than ever. <strong>Action, not a code fix:</strong> before purchasing,
+        confirm the heater element is genuinely PTC ceramic (resistance rises steeply with temperature,
+        capping power draw even without airflow) rather than a plain resistive/nichrome element, which
+        has no such self-limiting behavior and would have nothing to fall back on in a stalled-fan
+        scenario.
     </div>
 </div>
 
@@ -845,7 +807,7 @@ pio device monitor -b 115200
 
     <table>
         <thead><tr><th>Symptom</th><th>Likely cause</th><th>What to check</th></tr></thead>
-        <tr><td>Captive portal never appears on first boot</td><td>Stale WiFi credentials from a previous flash, or portal timeout (180s) already elapsed</td><td>Hold BOOT button 5s for factory reset; watch serial log within the first 3 minutes of boot</td></tr>
+        <tr><td>Device never connects to WiFi</td><td>Wrong <code>WIFI_SSID</code>/<code>WIFI_PASSWORD</code> in <code>Config.h</code>, or a 5GHz-only network (ESP32 is 2.4GHz only)</td><td>Watch serial log for repeating status codes during the connect attempt; fix <code>Config.h</code> and reflash</td></tr>
         <tr><td>WiFi connects but MQTT never does</td><td>Wrong broker host/port, or broker unreachable from your network</td><td>Check serial log for <code>rc=</code> connect error codes; confirm broker reachability separately (e.g. a desktop MQTT client)</td></tr>
         <tr><td>DHT22 readings show as null/NaN in telemetry</td><td>Missing pull-up resistor, bad wiring, or sensor needs &gt;2s between reads</td><td>Confirm 10kΩ pull-up present; check serial log for "read failed" messages and consecutive-failure count</td></tr>
         <tr><td>Heater relay chatters or won't hold state</td><td>Missing common ground between ESP32 and relay module's 12V side</td><td>Verify a shared ground reference across both power domains</td></tr>
@@ -880,7 +842,7 @@ pio device monitor -b 115200
         <thead><tr><th>Topic</th><th>Direction</th><th>Purpose</th></tr></thead>
         <tr><td><code>devices/{MAC}/status</code></td><td>Device → Broker</td><td>online / offline (LWT), retained</td></tr>
         <tr><td><code>devices/{MAC}/announce</code></td><td>Device → Broker</td><td>Capabilities, firmware version, IP — retained</td></tr>
-        <tr><td><code>devices/{MAC}/telemetry</code></td><td>Device → Broker</td><td>Full sensor + state snapshot every 30s + on-change</td></tr>
+        <tr><td><code>devices/{MAC}/telemetry</code></td><td>Device → Broker</td><td>Full sensor + state snapshot every 60s while a cycle is active, + on command/alert change</td></tr>
         <tr><td><code>devices/{MAC}/alerts</code></td><td>Device → Broker</td><td>Alert raised / cleared events</td></tr>
         <tr><td><code>devices/{MAC}/command</code></td><td>App → Device</td><td>start / pause / stop / fan mode / ack alerts</td></tr>
         <tr><td><code>devices/{MAC}/config</code></td><td>App → Device</td><td>Broker settings, custom profiles (auth-token gated)</td></tr>
@@ -893,7 +855,6 @@ pio device monitor -b 115200
         <tr><td>Fast blink (5 Hz)</td><td>Active alert (overtemp, sensor fault, stall)</td></tr>
         <tr><td>Heartbeat (brief flash every 3s)</td><td>Fully connected, cycle running normally</td></tr>
         <tr><td>Double blink every 2s</td><td>Connected, idle (no active cycle)</td></tr>
-        <tr><td>Solid on</td><td>Captive portal / AP mode active</td></tr>
     </table>
 
     <h3>Built-in drying profiles</h3>
@@ -904,11 +865,10 @@ pio device monitor -b 115200
         <tr><td><code>meat</code></td><td>65.0°C</td><td>60°C</td><td>80%</td><td>1.0 g/m³</td></tr>
         <tr><td><code>fish</code></td><td>68.0°C</td><td>60°C</td><td>80%</td><td>0.8 g/m³</td></tr>
     </table>
-    <p><em>The exhaust fan default is stored and reported regardless of wiring backend, but only has a
-    variable-speed effect under <code>FAN_WIRING_2PIN_MOSFET</code> or <code>FAN_WIRING_4PIN_PWM_TACH</code>
-    — see Section 10, finding #2. Both heater+fan combo units are simple on/off relays (no speed
-    control) — their targeting is governed by the BOOST/MAINTAIN state machine in Section 4, not by
-    per-profile fan defaults.</em></p>
+    <p><em>The exhaust fan default is stored and reported but has no variable-speed effect — it's a
+    plain on/off relay in this build (see Section 10, finding #2). Both heater+fan combo units are
+    also simple on/off relays (no speed control) — their targeting is governed by the BOOST/MAINTAIN
+    state machine in Section 4, not by per-profile fan defaults.</em></p>
 </div>
 
 <!-- ═══════════════════════════════════════════════════ -->

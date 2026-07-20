@@ -50,6 +50,25 @@
   align-items: center;
 }
 
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-primary);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.refreshBtn:hover {
+  background: var(--surface-1);
+}
+
 .navRow {
   padding: var(--space-3) var(--space-4) 0;
   max-width: var(--content-max-width);

@@ -12,9 +12,7 @@ const alertNameSchema = z.enum([
   'overtemp_cutoff',
   'sensor_fault_chamber',
   'sensor_fault_inlet',
-  'fan_stall_fan1',
   'resumed_after_restart',
-  'thermal_fuse_tripped',
   'dry_complete',
 ]);
 
@@ -40,7 +38,6 @@ const telemetrySchema = z.object({
   temp_chamber: z.number().nullable().catch(null),
   humidity_chamber: z.number().nullable().catch(null),
   fan1_speed_pct: z.number().catch(0),
-  fan1_rpm: z.number().catch(-1),
   heater1_on: z.boolean().catch(false),
   heater1_duty_pct: z.number().catch(0),
   heater2_on: z.boolean().catch(false),
@@ -49,10 +46,9 @@ const telemetrySchema = z.object({
   heater_mode: heaterModeSchema.catch('auto'),
   target_temp: z.number(),
   active_profile: z.string(),
-  cycle_state: cycleStateSchema,
+  cycle_state: cycleStateSchema.catch('idle'),
   elapsed_sec: z.number(),
   estimated_remaining_sec: z.number(),
-  alert_flags: z.number().catch(0),
   wifi_rssi: z.number().catch(0),
   battery_voltage: z.number().optional(),
   moisture_delta_gm3: z.number().nullable().catch(null),
@@ -68,7 +64,7 @@ const announceSchema = z.object({
   firmware: z.string(),
   local_ip: z.string(),
   status: z.literal('online'),
-  fan_wiring: z.enum(['4wire_pwm_tach', '2wire_mosfet']),
+  fan_wiring: z.enum(['relay']),
   capabilities: z.array(z.string()).catch([]),
 });
 

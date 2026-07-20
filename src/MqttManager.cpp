@@ -28,10 +28,29 @@ void MqttManager::init(ConfigManager& cfg) {
     Serial.println("[MQTT] Device name: " + _deviceName);
     Serial.println("[MQTT] Broker: " + cfg.getMqttHost() + ":" + cfg.getMqttPort());
 
+    // Without one of these, PubSubClient's internal transport pointer stays
+    // NULL (its default constructor sets it so) and the first connect()
+    // call dereferences it — a crash, not a graceful failure.
+    //
+    // setInsecure() skips server certificate validation (encrypts the
+    // link but doesn't verify the broker's identity against a trusted CA).
+    // Full validation would need the broker's CA cert embedded here AND an
+    // NTP-synced clock (TLS cert-date checks fail without real time, and
+    // this device has no RTC/NTP sync) — setInsecure() is the standard
+    // pragmatic choice for a hobby ESP32 project; still real encryption
+    // against passive eavesdropping, just not full server-identity proof.
+    if (cfg.getMqttTls()) {
+        _wifiClientSecure.setInsecure();
+        _client.setClient(_wifiClientSecure);
+        Serial.println("[MQTT] TLS enabled (certificate validation skipped — see MqttManager.cpp comment).");
+    } else {
+        _client.setClient(_wifiClient);
+    }
     _client.setCallback(mqttCallback);
     _client.setBufferSize(MQTT_MAX_PACKET_SIZE);
     _client.setKeepAlive(MQTT_KEEPALIVE);
-    _client.setServer(cfg.getMqttHost().c_str(), cfg.getMqttPort());
+    _mqttHost = cfg.getMqttHost();
+    _client.setServer(_mqttHost.c_str(), cfg.getMqttPort());
 
     _lastTelemetryMs  = 0;
     _lastReconnectMs  = 0;
@@ -41,6 +60,25 @@ void MqttManager::init(ConfigManager& cfg) {
 // ── update ─────────────────────────────────────────────────────────────
 void MqttManager::update(DryerState& state, ConfigManager& cfg) {
     if (!_client.connected()) {
+        // Falling edge: log once, with how long the session lasted, WiFi's
+        // own state at the moment of loss, and current/lowest-ever free
+        // heap — distinguishes the broker/network dropping us (WiFi fine,
+        // heap fine) from a memory-exhaustion-triggered TLS failure (heap
+        // critically low or minFreeHeap shows it dipped hard at some
+        // point). rc()=-3 (MQTT_CONNECTION_LOST) means the underlying
+        // TLS/TCP socket was already reported closed; rc()=-4
+        // (MQTT_CONNECTION_TIMEOUT) means our own keepalive ping went
+        // unanswered.
+        if (_wasConnected) {
+            unsigned long sessionSec = (millis() - _connectedSinceMs) / 1000UL;
+            Serial.printf("[MQTT] Connection lost after %lus — rc=%d, WiFi status=%d RSSI=%d dBm, "
+                          "freeHeap=%u minFreeHeap=%u\n",
+                          sessionSec, _client.state(), (int)WiFi.status(), WiFi.RSSI(),
+                          (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
+            _wasConnected     = false;
+            _connectedSinceMs = 0;
+        }
+
         unsigned long now = millis();
         if (now - _lastReconnectMs >= INTERVAL_MQTT_RECONNECT) {
             _lastReconnectMs = now;
@@ -54,13 +92,28 @@ void MqttManager::update(DryerState& state, ConfigManager& cfg) {
         return;
     }
 
+    if (!_wasConnected) {
+        _wasConnected     = true;
+        _connectedSinceMs = millis();
+    }
+
     state.mqttConnected = true;
     state.wifiRssi      = WiFi.RSSI();
     _client.loop();   // process inbound messages (writes into state.pending)
 
     // ── Periodic telemetry ────────────────────────────────────────────
+    // Only while a batch is actually active (running or paused) — saves
+    // quota/bandwidth the rest of the time, since nothing worth polling
+    // for is changing while idle. The app still sees the correct final
+    // state: every state-changing command already forces an immediate
+    // publish (see processCommand() in main.cpp), so the last message
+    // before this stops is always accurate, just not repeated further.
+    // Safety alerts (below) are NOT gated by this — a sensor fault still
+    // needs to be reported whether or not a cycle is running.
     unsigned long now = millis();
-    if (now - _lastTelemetryMs >= INTERVAL_TELEMETRY_MS) {
+    bool cycleActive = (state.cycleState == CycleState::RUNNING ||
+                        state.cycleState == CycleState::PAUSED);
+    if (cycleActive && (now - _lastTelemetryMs >= INTERVAL_TELEMETRY_MS)) {
         publishTelemetry(state);
         _lastTelemetryMs = now;
     }
@@ -100,9 +153,7 @@ void MqttManager::publishAlert(const DryerState& state, uint8_t alertBit, bool r
         case ALERT_OVERTEMP:              alertName = "overtemp_cutoff";       break;
         case ALERT_SENSOR_FAULT_CHAMBER:  alertName = "sensor_fault_chamber";  break;
         case ALERT_SENSOR_FAULT_INLET:    alertName = "sensor_fault_inlet";    break;
-        case ALERT_FAN_STALL_FAN1:        alertName = "fan_stall_fan1";        break;
         case ALERT_RESUMED_AFTER_RESTART: alertName = "resumed_after_restart"; break;
-        case ALERT_THERMAL_FUSE_TRIPPED:  alertName = "thermal_fuse_tripped";  break;
         case ALERT_DRY_COMPLETE:          alertName = "dry_complete";           break;
     }
 
@@ -147,7 +198,8 @@ bool MqttManager::reconnect(ConfigManager& cfg) {
     _client.subscribe(_topicCommand.c_str(), 1);
     _client.subscribe(_topicConfig.c_str(),  1);
 
-    Serial.println("[MQTT] Connected. Subscribed to command + config topics.");
+    Serial.printf("[MQTT] Connected. Subscribed to command + config topics. freeHeap=%u\n",
+                  (unsigned)ESP.getFreeHeap());
     return true;
 }
 
@@ -160,18 +212,11 @@ void MqttManager::publishAnnounce(const DryerState& state) {
     doc["local_ip"]    = WiFi.localIP().toString();
     doc["status"]      = "online";
 
-#ifdef FAN_WIRING_4PIN_PWM_TACH
-    doc["fan_wiring"] = "4wire_pwm_tach";
-#else
-    doc["fan_wiring"] = "2wire_mosfet";
-#endif
+    doc["fan_wiring"] = "relay";
 
     JsonArray caps = doc["capabilities"].to<JsonArray>();
     caps.add("dual_temp_humidity_sensor");
-    caps.add("exhaust_fan_pwm");
-#ifdef FAN_WIRING_4PIN_PWM_TACH
-    caps.add("fan_tach_fan1");
-#endif
+    caps.add("exhaust_fan_relay");
     caps.add("dual_heater_channels");
     caps.add("heat_phase_boost_maintain");
     caps.add("battery_voltage_sensor");
@@ -194,7 +239,6 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     doc["temp_chamber"]     = state.tempChamber;
     doc["humidity_chamber"] = state.humidityChamber;
     doc["fan1_speed_pct"]        = state.fan1SpeedPct;
-    doc["fan1_rpm"]              = state.fan1Rpm;
     doc["heater1_on"]            = state.heater1On;
     doc["heater1_duty_pct"]      = state.heater1DutyPct;
     doc["heater2_on"]            = state.heater2On;
@@ -206,7 +250,6 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     doc["cycle_state"]           = cycleStateStr(state.cycleState);
     doc["elapsed_sec"]           = state.elapsedSec;
     doc["estimated_remaining_sec"] = state.estimatedRemSec;
-    doc["alert_flags"]           = state.alertFlags;
     doc["wifi_rssi"]             = state.wifiRssi;
 
     if (state.batteryVoltage > 0.0f) {
@@ -223,9 +266,7 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     if (state.alertFlags & ALERT_OVERTEMP)              active.add("overtemp_cutoff");
     if (state.alertFlags & ALERT_SENSOR_FAULT_CHAMBER)  active.add("sensor_fault_chamber");
     if (state.alertFlags & ALERT_SENSOR_FAULT_INLET)    active.add("sensor_fault_inlet");
-    if (state.alertFlags & ALERT_FAN_STALL_FAN1)        active.add("fan_stall_fan1");
     if (state.alertFlags & ALERT_RESUMED_AFTER_RESTART) active.add("resumed_after_restart");
-    if (state.alertFlags & ALERT_THERMAL_FUSE_TRIPPED)  active.add("thermal_fuse_tripped");
     if (state.alertFlags & ALERT_DRY_COMPLETE)          active.add("dry_complete");
 
     serializeJson(doc, buf, len);

@@ -16,7 +16,6 @@ interface DeviceContextValue {
    * Dexie row timestamps) must use this, never `telemetry.ts` directly.
    */
   telemetryReceivedAtMs: number | undefined;
-  deviceOnline: boolean | undefined;
   /** The most recent alert event received, with a monotonic sequence number so
    *  effects can detect a *new* event even if the payload content repeats. */
   lastAlertEvent: { seq: number; payload: AlertEventPayload; receivedAtMs: number } | undefined;
@@ -30,7 +29,6 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   const [announce, setAnnounce] = useState<AnnouncePayload>();
   const [telemetry, setTelemetry] = useState<TelemetryPayload>();
   const [telemetryReceivedAtMs, setTelemetryReceivedAtMs] = useState<number>();
-  const [deviceOnline, setDeviceOnline] = useState<boolean>();
   const [lastAlertEvent, setLastAlertEvent] = useState<{
     seq: number;
     payload: AlertEventPayload;
@@ -44,9 +42,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
 
     client.onMessage((topic, payload) => {
       try {
-        if (topic === topics.status) {
-          setDeviceOnline(new TextDecoder().decode(payload) === 'online');
-        } else if (topic === topics.announce) {
+        if (topic === topics.announce) {
           const parsed = parseAnnounce(decodeJson(payload));
           if (parsed) setAnnounce(parsed);
         } else if (topic === topics.telemetry) {
@@ -68,7 +64,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
 
   return (
     <DeviceContext.Provider
-      value={{ announce, telemetry, telemetryReceivedAtMs, deviceOnline, lastAlertEvent }}
+      value={{ announce, telemetry, telemetryReceivedAtMs, lastAlertEvent }}
     >
       {children}
     </DeviceContext.Provider>

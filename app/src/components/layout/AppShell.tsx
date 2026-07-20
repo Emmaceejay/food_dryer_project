@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { NavBar, type ScreenId } from './NavBar';
 import { ConnectionStatusPill } from '../ConnectionStatusPill';
-import { Badge } from '../Badge';
 import { ThermometerIcon } from '../icons/ThermometerIcon';
+import { RefreshIcon } from '../icons/RefreshIcon';
 import { useConnection } from '../../state/ConnectionContext';
 import { useDevice } from '../../state/DeviceContext';
 import styles from './AppShell.module.css';
@@ -14,8 +14,15 @@ interface AppShellProps {
 }
 
 export function AppShell({ active, onSelect, children }: AppShellProps) {
-  const { connState } = useConnection();
-  const { announce, deviceOnline } = useDevice();
+  const { connState, client } = useConnection();
+  const { announce } = useDevice();
+  const [refreshing, setRefreshing] = useState(false);
+
+  function handleRefresh() {
+    setRefreshing(true);
+    client.reconnectNow();
+    setTimeout(() => setRefreshing(false), 600);
+  }
 
   return (
     <div className={styles.shell}>
@@ -27,12 +34,16 @@ export function AppShell({ active, onSelect, children }: AppShellProps) {
           {announce && <span className={styles.deviceName}>{announce.name}</span>}
         </div>
         <div className={styles.statusGroup}>
-          {deviceOnline !== undefined && (
-            <Badge tone={deviceOnline ? 'good' : 'neutral'}>
-              {deviceOnline ? 'Device online' : 'Device offline'}
-            </Badge>
-          )}
           <ConnectionStatusPill state={connState} />
+          <button
+            type="button"
+            className={styles.refreshBtn}
+            onClick={handleRefresh}
+            aria-label="Refresh connection"
+            title="Reconnect and fetch the latest status now"
+          >
+            <RefreshIcon spinning={refreshing} />
+          </button>
         </div>
       </header>
 

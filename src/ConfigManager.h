@@ -13,8 +13,8 @@
 //   "cycle"  — cycle checkpoint for restart recovery
 //   "auth"   — 32-hex-char auth token (generated once at first boot)
 //
-// Note: WiFi credentials are managed by the WiFiManager library in its
-// own NVS namespace ("nvs" or similar) — we do not touch those.
+// Note: WiFi credentials are compile-time constants (see WIFI_SSID /
+// WIFI_PASSWORD in Config.h), not stored in NVS at all.
 
 class ConfigManager {
 public:
@@ -41,8 +41,8 @@ public:
     void   setLastProfileId(const String& id);
 
     // ── Auth token ────────────────────────────────────────────────────
-    // 32-character hex string generated once at first boot.
-    // Displayed in the captive portal; used to authenticate config commands.
+    // 32-character hex string generated once at first boot, printed to
+    // serial at startup. Used to authenticate config commands.
     String getAuthToken() const;
 
     // ── Cycle checkpoint ──────────────────────────────────────────────
@@ -60,8 +60,9 @@ public:
     void            clearCycleCheckpoint();
 
     // ── Factory reset ─────────────────────────────────────────────────
-    // Wipes all namespaces managed by this class (not WiFi creds — those
-    // are wiped by WiFiManager separately before rebooting to AP mode).
+    // Wipes all namespaces managed by this class. WiFi credentials are
+    // compile-time constants, not stored in NVS, so there is nothing to
+    // wipe for those.
     void factoryReset();
 
 private:

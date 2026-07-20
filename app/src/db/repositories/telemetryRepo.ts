@@ -19,7 +19,6 @@ export function toTelemetryRow(
     tempChamber: payload.temp_chamber,
     humidityChamber: payload.humidity_chamber,
     fan1SpeedPct: payload.fan1_speed_pct,
-    fan1Rpm: payload.fan1_rpm,
     heater1On: payload.heater1_on,
     heater1DutyPct: payload.heater1_duty_pct,
     heater2On: payload.heater2_on,

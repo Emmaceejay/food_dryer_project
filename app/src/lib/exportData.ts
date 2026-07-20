@@ -35,7 +35,6 @@ const CSV_COLUMNS: { key: keyof TelemetryRow; header: string }[] = [
   { key: 'tempChamber', header: 'temp_chamber_c' },
   { key: 'humidityChamber', header: 'moisture_chamber_pct' },
   { key: 'fan1SpeedPct', header: 'fan_speed_pct' },
-  { key: 'fan1Rpm', header: 'fan_rpm' },
   { key: 'heater1On', header: 'heater_power_saver_on' },
   { key: 'heater1DutyPct', header: 'heater_power_saver_duty_pct' },
   { key: 'heater2On', header: 'heater_boost_on' },

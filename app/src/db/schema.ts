@@ -13,7 +13,6 @@ export interface TelemetryRow {
   tempChamber: number | null;
   humidityChamber: number | null;
   fan1SpeedPct: number;
-  fan1Rpm: number;
   heater1On: boolean;
   heater1DutyPct: number;
   heater2On: boolean;

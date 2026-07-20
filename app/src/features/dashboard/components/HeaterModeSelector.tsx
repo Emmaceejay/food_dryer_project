@@ -3,7 +3,6 @@ import styles from './HeaterModeSelector.module.css';
 
 const OPTIONS: { id: HeaterMode; label: string }[] = [
   { id: 'auto', label: 'Auto' },
-  { id: 'boost', label: 'Fast Heat' },
   { id: 'power_saver', label: 'Power Save' },
 ];
 

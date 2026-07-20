@@ -30,9 +30,9 @@ food_dryer_project/
 | MCU | ESP32 (uPesy WROOM DevKit) |
 | Temp/Humidity | 2× DHT22 — inlet (GPIO4) + chamber (GPIO16) |
 | Heating | Two independent 12V DC heater+fan combo units, each on its own relay: power-saver unit (GPIO23), boost unit (GPIO25) |
-| Exhaust fan | 1× DC fan with PWM speed control (GPIO17) + optional tach (GPIO5) |
+| Exhaust fan | 1× DC fan, 2-wire relay on/off (GPIO5) — no PWM/variable speed in this build |
 | Power | 12V/100Ah battery + solar panel + 500W inverter |
-| Safety | Hardware thermal fuse per heater unit + firmware 85°C software cutoff |
+| Safety | Firmware 85°C software cutoff (no physical thermal fuse in this build) |
 
 ---
 
@@ -47,13 +47,13 @@ All MQTT I/O runs synchronously via `PubSubClient` inside `client.loop()`.
 |---|---|
 | `SensorManager` | Reads both DHT22s, tracks consecutive fault counts |
 | `HeaterController` | Two independent relay channels (power-saver + boost) behind one shared SafetyMonitor gate; each channel's own target is driven by the BOOST/MAINTAIN heat-phase state machine |
-| `SafetyMonitor` | Overtemp hard cutoff (85°C, latched), sensor-fault fail-safe, fan-stall detection — **zero WiFi/MQTT dependency** |
+| `SafetyMonitor` | Overtemp hard cutoff (85°C, latched), sensor-fault fail-safe — **zero WiFi/MQTT dependency** |
 | `CycleManager` | State machine IDLE→RUNNING→PAUSED→COMPLETED/STOPPED, checkpoint save/restore, ΔAH drying completion |
 | `DryingProfileManager` | Built-in presets (fruit/vegetable/meat/fish) + custom profiles via the app |
-| `FanController` | Single exhaust fan; 2-wire relay, 2-wire MOSFET, or 4-wire PWM+tach, compile-time flag |
+| `FanController` | Single exhaust fan, 2-wire relay only (on/off, no PWM anywhere in this build) |
 | `MqttManager` | Telemetry, alerts, command/config subscriptions, LWT |
 | `ConfigManager` | All NVS (Preferences.h) access centralised — no other module touches Preferences |
-| `WiFiManager_App` | Captive-portal provisioning (tzapu/WiFiManager), reconnect-with-backoff |
+| `WiFiManager_App` | Compile-time WiFi credentials (`Config.h`), no captive portal, reconnect-with-backoff |
 
 ### Drying Completion Detection
 
@@ -83,7 +83,7 @@ minutes**, the cycle auto-completes and `ALERT_DRY_COMPLETE` is raised.
 |---|---|---|
 | `devices/{id}/status` | device → broker | `"online"` / LWT `"offline"`, retained |
 | `devices/{id}/announce` | device → broker | Capabilities + firmware version, retained |
-| `devices/{id}/telemetry` | device → broker | Full state every 30s + on alert change |
+| `devices/{id}/telemetry` | device → broker | Full state every 60s while a cycle is active, + on command/alert change |
 | `devices/{id}/alerts` | device → broker | Individual raised/cleared alert events |
 | `devices/{id}/command` | app → device | Control commands |
 | `devices/{id}/config` | app → device | Broker reconfiguration + custom profile push (auth-token gated) |
@@ -117,14 +117,15 @@ custom backend server. It uses:
 - **Installability:** `vite-plugin-pwa` (manifest + service worker, precaches the app shell
   only — live MQTT data is never cached).
 - **Structure:** `mqtt/` (connection + typed/validated codec), `db/` (Dexie schema +
-  repositories), `state/` (React Context per concern — connection, device, pairing), and
-  `features/` (Dashboard, History, Settings screens) — kept as separate concerns so the
+  repositories), `state/` (React Context per concern — connection, device), and
+  `features/` (Dashboard, Report screens) — kept as separate concerns so the
   firmware and app never need to touch each other's code.
 
-**One-time setup:** on first use, pair the app to the device via the Settings screen —
-broker host/port/TLS/credentials, the device's MAC/`device_id`, and its 32-character auth
-token (printed to serial and shown on the captive portal at first boot; required only for
-`config`-topic actions like broker reconfiguration and custom-profile push).
+**One-time setup:** this app talks to exactly one dryer, configured at build time via
+`app/.env` (copy from `app/.env.example`) — broker host/port/TLS/credentials and the
+device's MAC-derived `device_id`. There is no in-app pairing screen or device picker.
+The device's 32-character auth token (printed to serial at boot) is only needed for
+`config`-topic actions like broker reconfiguration and custom-profile push.
 
 Run it alongside the firmware during development:
 
@@ -140,8 +141,10 @@ npm run dev
 
 ## Safety Notes
 
-- The hardware **thermal fuse** in each heater unit's power wiring is non-negotiable —
-  firmware cutoffs can fail; the fuse cannot.
+- This build has **no physical thermal fuse** — the firmware's 85°C `SafetyMonitor`
+  cutoff is the only hard temperature ceiling. Unlike a hardware fuse, it depends on
+  the chamber DHT22 reading correctly and the firmware itself running; know that
+  trade-off before leaving a batch unattended.
 - `SafetyMonitor` and `HeaterController` have **zero dependency on WiFi or MQTT** by
   design. The device is safe to leave unattended with no network.
 - Do not use meat/fish profiles in real operation until you have witnessed overtemp,

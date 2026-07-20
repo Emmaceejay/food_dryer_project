@@ -2,7 +2,6 @@
 #include <Arduino.h>
 #include "DryerState.h"
 #include "HeaterController.h"
-#include "FanController.h"
 
 // ── SafetyMonitor ────────────────────────────────────────────────────
 // The most important module. Runs every loop() iteration with no
@@ -18,18 +17,21 @@
 //       ≥ SENSOR_FAULT_THRESHOLD consecutive bad reads → cut heater.
 //       Auto-clears when the sensor recovers (unlike overtemp).
 //
-//  3. Fan-stall detection (4-wire backend only)
-//       Exhaust fan stalled while either heater channel is on → cut both
-//       heaters immediately (single shared safety gate).
-//
-//  4. Hardware thermal-fuse sense (GPIO 34, optional)
-//       Logs and flags when the physical fuse has tripped.
-//
-//  5. Hardware watchdog feed
-//       If loop() ever hangs, the hardware WDT reboots the device —
-//       cheaper first defence than the physical fuse for firmware bugs.
+//  3. Hardware watchdog feed
+//       If loop() ever hangs, the hardware WDT reboots the device.
 //       Armed by armWatchdog(), NOT init() — see that method's comment
 //       for why the split matters.
+//
+// No exhaust-fan-stall detection: that requires RPM/tach sensing, which
+// requires PWM fan wiring — this build has neither (relay-only fan
+// control, see FanController).
+//
+// No physical thermal fuse backs this up in this build — OVERTEMP_CUTOFF_C
+// (85°C, firmware-only) is the sole hard temperature ceiling. It depends on
+// the chamber DHT22 reading correctly and the firmware itself running; the
+// watchdog covers the latter (a hung loop() reboots), but there is no
+// hardware-independent cutoff if the sensor reads wrong while the chamber
+// is actually overheating.
 //
 // DEPENDENCY RULE: This file MUST NOT #include any WiFi or MQTT header.
 
@@ -48,7 +50,7 @@ public:
     void armWatchdog();
 
     // Call every loop() iteration — no rate-limiting needed
-    void update(DryerState& state, HeaterController& heater, FanController& fans);
+    void update(DryerState& state, HeaterController& heater);
 
     bool isHeaterPermitted() const { return _heaterPermitted; }
 
@@ -59,12 +61,9 @@ public:
 private:
     bool _heaterPermitted   = true;
     bool _overtempLatched   = false;
-    bool _thermalFuseWasPulled = false;
 
     void checkOvertemp(DryerState& state, HeaterController& heater);
     void checkSensorFault(DryerState& state, HeaterController& heater);
-    void checkFanStall(DryerState& state, HeaterController& heater, FanController& fans);
-    void checkHardwareFuse(DryerState& state);
     void feedWatchdog();
     void cutHeater(HeaterController& heater, const char* reason);
     void permitHeater(HeaterController& heater);

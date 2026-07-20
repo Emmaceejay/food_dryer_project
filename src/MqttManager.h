@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include "DryerState.h"
 #include "ConfigManager.h"
 
@@ -11,7 +12,7 @@
 // Topics (device_id = MAC address, e.g. "A1B2C3D4E5F6"):
 //   devices/{id}/status    — "online" on connect; LWT "offline" (retained)
 //   devices/{id}/announce  — capability JSON on connect (retained)
-//   devices/{id}/telemetry — 30s + on-change state snapshot
+//   devices/{id}/telemetry — periodic (INTERVAL_TELEMETRY_MS) + on-change state snapshot
 //   devices/{id}/alerts    — raised/cleared alert events
 //   devices/{id}/command   — inbound control commands (subscribed)
 //   devices/{id}/config    — inbound broker reconfig / custom profiles (subscribed)
@@ -50,12 +51,24 @@ public:
     void bindState(DryerState* state);
 
 private:
-    WiFiClient    _wifiClient;
+    // Only one of these is actually wired into _client (via setClient() in
+    // init(), chosen by ConfigManager::getMqttTls()) — kept as separate
+    // members rather than allocating on the heap since the ESP32 has the
+    // RAM to spare and this avoids any lifetime/ownership ambiguity.
+    WiFiClient       _wifiClient;
+    WiFiClientSecure _wifiClientSecure;
     PubSubClient  _client;
     ConfigManager* _cfg = nullptr;
 
     String _deviceId;      // raw MAC: "A1B2C3D4E5F6"
     String _deviceName;    // "Dryer_D4E5F6"
+
+    // Must outlive _client: PubSubClient::setServer(const char*, uint16_t)
+    // only stores the raw pointer, it does not copy the string. Passing
+    // cfg.getMqttHost().c_str() directly would point into a temporary
+    // String destroyed at the end of that statement, leaving _client with
+    // a dangling pointer that crashes on the first connect attempt.
+    String _mqttHost;
 
     // Pre-built topic strings (avoids repeated String concatenation)
     String _topicStatus;
@@ -70,6 +83,13 @@ private:
     unsigned long _lastOnChangeTriggerMs = 0;
     uint8_t       _prevAlertFlags        = ALERT_NONE;
     DryerState*   _pendingState          = nullptr;   // set by bindState()
+
+    // Session tracking for diagnostics — lets a dropped-connection log line
+    // report how long the session actually lasted, and WiFi's own state at
+    // that moment (distinguishes "broker dropped us" from "WiFi dropped
+    // too"). See update()'s falling-edge check.
+    unsigned long _connectedSinceMs = 0;   // 0 = not currently connected
+    bool          _wasConnected     = false;
 
     bool reconnect(ConfigManager& cfg);
     void publishAnnounce(const DryerState& state);

@@ -1,147 +1,29 @@
 #include "FanController.h"
 #include "Config.h"
 
-// Singleton pointer for ISR access (4-wire backend only)
-FanController* gFanController = nullptr;
-
-// ════════════════════════════════════════════════════════════════════
-//  RELAY backend  (FAN_WIRING_RELAY)
-//  2-wire DC fan switched fully on/off via a relay.
-//  Fan speed is binary: 0 % = relay open (off), any % > 0 = relay closed (on).
-//  No RPM sensing. Fan stall is not detectable in firmware — the physical
-//  thermal fuse in each heater unit's power path is the sole hardware
-//  safety net against loss-of-airflow events in this mode.
-// ════════════════════════════════════════════════════════════════════
-#ifdef FAN_WIRING_RELAY
+// 2-wire DC exhaust fan switched fully on/off via a relay. No RPM
+// sensing, no fan-stall detection possible in firmware in this mode —
+// there is no physical thermal fuse in this build either, so a stalled
+// fan with the heating element still powered has no dedicated hardware
+// backstop. SafetyMonitor's OVERTEMP_CUTOFF_C (85°C, chamber sensor)
+// eventually catches the resulting temperature rise, but with whatever
+// lag the chamber takes to actually heat up without airflow.
 
 void FanController::init() {
-    gFanController = this;
+    pinMode(PIN_FAN1_CTRL, OUTPUT);
+    digitalWrite(PIN_FAN1_CTRL, RELAY_OFF_LEVEL);   // fan off at boot
 
-    pinMode(PIN_FAN1_PWM, OUTPUT);
-    digitalWrite(PIN_FAN1_PWM, RELAY_OFF_LEVEL);   // fan off at boot
-
-    _fan1Rpm = -1;
     Serial.printf("[Fan] Relay backend — GPIO%d (exhaust fan) LOW/OFF at boot\n",
-                  PIN_FAN1_PWM);
+                  PIN_FAN1_CTRL);
 }
 
 void FanController::setFan1Speed(uint8_t pct) {
     pct = min(pct, (uint8_t)100);
     _fan1Pct = pct;
-    digitalWrite(PIN_FAN1_PWM, (_fan1Pct > 0) ? RELAY_ON_LEVEL : RELAY_OFF_LEVEL);
+    digitalWrite(PIN_FAN1_CTRL, (_fan1Pct > 0) ? RELAY_ON_LEVEL : RELAY_OFF_LEVEL);
 }
 
 void FanController::update(DryerState& state) {
-    // Relay fan: always report 0 or 100 (no partial speeds), no RPM
+    // Relay fan: always report 0 or 100 (no partial speeds)
     state.fan1SpeedPct = (_fan1Pct > 0) ? 100 : 0;
-    state.fan1Rpm      = -1;
-    // Stall flag cannot be set in relay mode — clear it defensively
-    state.alertFlags  &= ~ALERT_FAN_STALL_FAN1;
 }
-
-#endif  // FAN_WIRING_RELAY
-
-
-// ════════════════════════════════════════════════════════════════════
-//  2-WIRE MOSFET backend  (FAN_WIRING_2PIN_MOSFET)
-//  Variable speed via LEDC PWM → N-MOSFET low-side gate.
-//  No RPM feedback.
-// ════════════════════════════════════════════════════════════════════
-#ifdef FAN_WIRING_2PIN_MOSFET
-
-static uint8_t pctToDuty(uint8_t pct) {
-    return (uint8_t)((uint32_t)pct * 255 / 100);
-}
-
-void FanController::init() {
-    gFanController = this;
-    ledcSetup(LEDC_CH_FAN1, LEDC_FREQ_2WIRE, LEDC_RESOLUTION);
-    ledcAttachPin(PIN_FAN1_PWM, LEDC_CH_FAN1);
-    ledcWrite(LEDC_CH_FAN1, 0);
-    _fan1Rpm = -1;
-    Serial.println("[Fan] 2-wire MOSFET backend — LEDC PWM @ 1 kHz (no RPM feedback)");
-}
-
-void FanController::setFan1Speed(uint8_t pct) {
-    pct = min(pct, (uint8_t)100);
-    _fan1Pct = pct;
-    ledcWrite(LEDC_CH_FAN1, pctToDuty(pct));
-    _fan1StallStartMs = 0;
-}
-
-void FanController::update(DryerState& state) {
-    state.fan1SpeedPct = _fan1Pct;
-    state.fan1Rpm      = -1;
-}
-
-#endif  // FAN_WIRING_2PIN_MOSFET
-
-
-// ════════════════════════════════════════════════════════════════════
-//  4-WIRE PWM+TACH backend  (FAN_WIRING_4PIN_PWM_TACH)
-//  Variable speed (25 kHz) + RPM sensing via tach interrupt.
-//  Full stall detection in SafetyMonitor.
-// ════════════════════════════════════════════════════════════════════
-#ifdef FAN_WIRING_4PIN_PWM_TACH
-
-void FanController::init() {
-    gFanController = this;
-    ledcSetup(LEDC_CH_FAN1, LEDC_FREQ_4WIRE, LEDC_RESOLUTION);
-    ledcAttachPin(PIN_FAN1_PWM, LEDC_CH_FAN1);
-    ledcWrite(LEDC_CH_FAN1, 0);
-
-    pinMode(PIN_FAN1_TACH, INPUT);
-    attachInterrupt(digitalPinToInterrupt(PIN_FAN1_TACH), fan1TachISR, FALLING);
-
-    _lastRpmCalcMs = millis();
-    _fan1Rpm = 0;
-    Serial.println("[Fan] 4-wire PWM+tach backend — 25 kHz + RPM/stall detection");
-}
-
-void FanController::setFan1Speed(uint8_t pct) {
-    pct = min(pct, (uint8_t)100);
-    _fan1Pct = pct;
-    ledcWrite(LEDC_CH_FAN1, (uint8_t)((uint32_t)pct * 255 / 100));
-    _fan1StallStartMs = 0;
-}
-
-void FanController::update(DryerState& state) {
-    calculateRpm();
-
-    // Exhaust fan stall — critical whenever either heater is on
-    if (_fan1Pct > 0 && _fan1Rpm == 0) {
-        if (_fan1StallStartMs == 0) _fan1StallStartMs = millis();
-        if (millis() - _fan1StallStartMs > FAN_STALL_TIMEOUT_MS) {
-            _fan1Stalled = true;
-            state.alertFlags |= ALERT_FAN_STALL_FAN1;
-        }
-    } else {
-        _fan1StallStartMs = 0;
-        if (_fan1Stalled) {
-            _fan1Stalled = false;
-            state.alertFlags &= ~ALERT_FAN_STALL_FAN1;
-            Serial.println("[Fan] Fan1 stall cleared");
-        }
-    }
-
-    state.fan1SpeedPct = _fan1Pct;
-    state.fan1Rpm      = _fan1Rpm;
-}
-
-void IRAM_ATTR FanController::fan1TachISR() {
-    if (gFanController) gFanController->_fan1PulseCount++;
-}
-
-void FanController::calculateRpm() {
-    constexpr unsigned long CALC_INTERVAL_MS = 1000UL;
-    unsigned long now = millis();
-    if (now - _lastRpmCalcMs < CALC_INTERVAL_MS) return;
-    float dt = (now - _lastRpmCalcMs) / 1000.0f;
-    noInterrupts();
-    unsigned long p1 = _fan1PulseCount; _fan1PulseCount = 0;
-    interrupts();
-    _fan1Rpm = (int16_t)((p1 / 2.0f / dt) * 60.0f);
-    _lastRpmCalcMs = now;
-}
-
-#endif  // FAN_WIRING_4PIN_PWM_TACH

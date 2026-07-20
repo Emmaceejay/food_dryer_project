@@ -10,8 +10,7 @@ enum class LedPattern : uint8_t {
     SLOW_BLINK     = 1,   // 1 Hz  — connecting to WiFi / MQTT
     FAST_BLINK     = 2,   // 5 Hz  — active alert (overtemp, sensor fault, stall)
     HEARTBEAT      = 3,   // Brief single flash every 3 s — fully connected, running normally
-    DOUBLE_BLINK   = 4,   // Two quick flashes every 2 s — connected, idle (no active cycle)
-    PORTAL_SOLID   = 5    // Solid ON — captive portal / AP mode active
+    DOUBLE_BLINK   = 4    // Two quick flashes every 2 s — connected, idle (no active cycle)
 };
 
 class StatusLed {

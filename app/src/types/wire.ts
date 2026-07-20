@@ -18,16 +18,14 @@ export type AlertName =
   | 'overtemp_cutoff'
   | 'sensor_fault_chamber'
   | 'sensor_fault_inlet'
-  | 'fan_stall_fan1'
   | 'resumed_after_restart'
-  | 'thermal_fuse_tripped'
   | 'dry_complete';
 
 export type AlertState = 'raised' | 'cleared';
 
 export type ProfileId = 'fruit' | 'vegetable' | 'meat' | 'fish' | string;
 
-export type FanWiring = '4wire_pwm_tach' | '2wire_mosfet';
+export type FanWiring = 'relay';
 
 export interface AnnouncePayload {
   device_id: string;
@@ -47,7 +45,6 @@ export interface TelemetryPayload {
   temp_chamber: number | null;
   humidity_chamber: number | null;
   fan1_speed_pct: number;
-  fan1_rpm: number;
   heater1_on: boolean;
   heater1_duty_pct: number;
   heater2_on: boolean;
@@ -59,7 +56,6 @@ export interface TelemetryPayload {
   cycle_state: CycleState;
   elapsed_sec: number;
   estimated_remaining_sec: number;
-  alert_flags: number;
   wifi_rssi: number;
   battery_voltage?: number;
   moisture_delta_gm3: number | null;

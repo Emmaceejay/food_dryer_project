@@ -16,10 +16,7 @@ void StatusLed::setPattern(LedPattern p) {
     _lastToggleMs = millis();
     _blinkCount   = 0;
     // Immediately reflect solid patterns
-    if (p == LedPattern::PORTAL_SOLID) {
-        _ledState = true;
-        digitalWrite(PIN_STATUS_LED, HIGH);
-    } else if (p == LedPattern::OFF) {
+    if (p == LedPattern::OFF) {
         _ledState = false;
         digitalWrite(PIN_STATUS_LED, LOW);
     }
@@ -31,7 +28,6 @@ void StatusLed::update() {
 
     switch (_pattern) {
         case LedPattern::OFF:
-        case LedPattern::PORTAL_SOLID:
             // State already set in setPattern(); nothing to do
             return;
 

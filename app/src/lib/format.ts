@@ -8,10 +8,6 @@ export function formatPct(pct: number | null | undefined): string {
   return `${Math.round(pct)}%`;
 }
 
-export function formatRpm(rpm: number): string {
-  return rpm < 0 ? 'n/a' : `${rpm} RPM`;
-}
-
 export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(s / 3600);
@@ -65,9 +61,7 @@ const ALERT_LABELS: Record<string, string> = {
   overtemp_cutoff: 'Overtemp cutoff',
   sensor_fault_chamber: 'Chamber sensor fault',
   sensor_fault_inlet: 'Inlet sensor fault',
-  fan_stall_fan1: 'Exhaust fan stalled',
   resumed_after_restart: 'Resumed after restart',
-  thermal_fuse_tripped: 'Thermal fuse tripped',
   dry_complete: 'Drying complete',
 };
 

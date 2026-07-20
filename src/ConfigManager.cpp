@@ -42,12 +42,12 @@ bool ConfigManager::getMqttTls() const {
 }
 String ConfigManager::getMqttUser() const {
     Preferences p; p.begin(NS_NET, true);
-    String v = p.getString("user", "");
+    String v = p.getString("user", MQTT_DEFAULT_USER);
     p.end(); return v;
 }
 String ConfigManager::getMqttPass() const {
     Preferences p; p.begin(NS_NET, true);
-    String v = p.getString("pass", "");
+    String v = p.getString("pass", MQTT_DEFAULT_PASS);
     p.end(); return v;
 }
 void ConfigManager::setMqttHost(const String& host) {
