@@ -28,10 +28,11 @@ food_dryer_project/
 | Component | Detail |
 |---|---|
 | MCU | ESP32 (uPesy WROOM DevKit) |
-| Temp/Humidity | 2× DHT22 — inlet (GPIO4) + chamber (GPIO16) |
-| Heating | Two independent 12V DC heater+fan combo units, each on its own relay: power-saver unit (GPIO23), boost unit (GPIO25) |
-| Exhaust fan | 1× DC fan, 2-wire relay on/off (GPIO5) — no PWM/variable speed in this build |
+| Temp/Humidity | 2× DHT22 — inlet (GPIO14) + chamber (GPIO33) |
+| Heating | Two independent 12V DC heater+fan combo units, each on its own relay: power-saver unit (GPIO27), boost unit (GPIO25) |
+| Exhaust fan | 1× DC fan, 2-wire relay on/off (GPIO26) — no PWM/variable speed in this build |
 | Power | 12V/100Ah battery + solar panel + 500W inverter |
+| Buzzer | TMB12A12, 12V 2-pin self-drive transducer, switched via transistor stage (GPIO32) — confirms button/app actions, warns before low-battery shutdown |
 | Safety | Firmware 85°C software cutoff (no physical thermal fuse in this build) |
 
 ---

@@ -146,7 +146,7 @@ struct DryerState {
     FanMode fan1Mode       = FanMode::AUTO;
 
     // Heater state — two independent channels, see HeaterController
-    bool    heater1On           = false; // power-saver unit (GPIO23)
+    bool    heater1On           = false; // power-saver unit (GPIO27)
     bool    heater2On           = false; // boost unit (GPIO25)
     uint8_t heater1DutyPct      = 0;     // rolling avg over INTERVAL_DUTY_WINDOW_MS
     uint8_t heater2DutyPct      = 0;
@@ -170,8 +170,11 @@ struct DryerState {
     uint8_t dryProgressPct      = 0;      // 0 = high moisture / just started, 100 = batch done
     float   dryDoneThresholdGm3 = 1.5f;  // ΔAH threshold; written by DryingProfileManager on profile select
 
-    // Power
-    float batteryVoltage   = -1.0f;   // -1 = ADC sense not installed
+    // Power (see main.cpp updateBatteryVoltage() for the SoC curve lookup
+    // and the charging heuristic)
+    float   batteryVoltage  = -1.0f;   // -1 = ADC sense not installed
+    uint8_t batteryPct      = 0;       // 0-100, voltage-derived SoC estimate; meaningful only once batteryVoltage > 0
+    bool    batteryCharging = false;   // heuristic: sustained voltage well above resting-full — see Config.h
 
     // Connectivity
     int8_t  wifiRssi       = 0;

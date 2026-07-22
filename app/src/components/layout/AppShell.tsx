@@ -15,7 +15,7 @@ interface AppShellProps {
 
 export function AppShell({ active, onSelect, children }: AppShellProps) {
   const { connState, client } = useConnection();
-  const { announce } = useDevice();
+  const { announce, deviceOnline } = useDevice();
   const [refreshing, setRefreshing] = useState(false);
 
   function handleRefresh() {
@@ -34,7 +34,7 @@ export function AppShell({ active, onSelect, children }: AppShellProps) {
           {announce && <span className={styles.deviceName}>{announce.name}</span>}
         </div>
         <div className={styles.statusGroup}>
-          <ConnectionStatusPill state={connState} />
+          <ConnectionStatusPill state={connState} deviceOnline={deviceOnline} />
           <button
             type="button"
             className={styles.refreshBtn}

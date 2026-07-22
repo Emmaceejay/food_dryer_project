@@ -253,7 +253,9 @@ void MqttManager::buildTelemetryJson(const DryerState& state, char* buf, size_t 
     doc["wifi_rssi"]             = state.wifiRssi;
 
     if (state.batteryVoltage > 0.0f) {
-        doc["battery_voltage"] = state.batteryVoltage;
+        doc["battery_voltage"]  = state.batteryVoltage;
+        doc["battery_pct"]      = state.batteryPct;
+        doc["battery_charging"] = state.batteryCharging;
     }
 
     // Drying completion fields (NaN serialises as JSON null via ArduinoJson v7)

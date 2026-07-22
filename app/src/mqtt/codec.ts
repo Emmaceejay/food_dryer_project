@@ -51,6 +51,8 @@ const telemetrySchema = z.object({
   estimated_remaining_sec: z.number(),
   wifi_rssi: z.number().catch(0),
   battery_voltage: z.number().optional(),
+  battery_pct: z.number().optional(),
+  battery_charging: z.boolean().optional(),
   moisture_delta_gm3: z.number().nullable().catch(null),
   dry_progress_pct: z.number().catch(0),
   dry_done_threshold_gm3: z.number().catch(1.5),
@@ -108,4 +110,16 @@ export function decodeJson(payload: Uint8Array): unknown {
     console.warn('[mqtt] payload was not valid JSON', err);
     return null;
   }
+}
+
+/**
+ * Parses the `devices/{id}/status` payload — a plain-text LWT value
+ * ("online" published on connect, "offline" published by the broker via
+ * Last Will if the device drops off ungracefully), not JSON.
+ */
+export function parseDeviceStatus(payload: Uint8Array): 'online' | 'offline' | null {
+  const text = new TextDecoder().decode(payload).trim();
+  if (text === 'online' || text === 'offline') return text;
+  console.warn('[mqtt] unexpected status payload, ignoring', text);
+  return null;
 }

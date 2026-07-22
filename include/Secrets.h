@@ -5,10 +5,6 @@
 // ║  See Secrets.h.example for the template new clones start from.  ║
 // ╚══════════════════════════════════════════════════════════════════╝
 
-// ── WiFi ─────────────────────────────────────────────────────────────
-#define WIFI_SSID      "BHN-LOGISTICS"
-#define WIFI_PASSWORD  "OFFICE24PHC"
-
 // ── MQTT (private HiveMQ Cloud cluster) ─────────────────────────────
 #define MQTT_DEFAULT_HOST  "ebcc0da5f0064096845e7234ab714b7b.s1.eu.hivemq.cloud"
 #define MQTT_DEFAULT_PORT  8883

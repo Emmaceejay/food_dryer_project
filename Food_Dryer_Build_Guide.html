@@ -355,7 +355,7 @@
                     │ (≈200W)   │ │ FAN(≈200W)│ │  relay-driven)│
                     └─────┬─────┘ └────┬─────┘ └──────┬───────┘
                           │ relay      │ relay         │ relay
-                          │ GPIO23     │ GPIO25        │ GPIO5
+                          │ GPIO27     │ GPIO25        │ GPIO26
                           │(power-saver)│  (boost)     │
                     ┌─────▼────────────▼────────────────▼──────┐
                     │              ESP32 (upesy_wroom)          │
@@ -395,8 +395,8 @@
         <tr><td>ESP32 dev board</td><td>1</td><td>upesy_wroom (or equivalent ESP32-WROOM board)</td><td>Must match <code>platformio.ini</code>'s <code>board = upesy_wroom</code>, or update that file</td></tr>
         <tr><td>DHT22 temp/humidity sensor</td><td>2</td><td>AM2302 module</td><td>One inlet, one chamber — see Design Doc §6</td></tr>
         <tr><td>Pull-up resistor</td><td>2</td><td>10 kΩ</td><td>One per DHT22 data line, to 3.3V</td></tr>
-        <tr><td>Resistor (battery divider)</td><td>1</td><td>100 kΩ</td><td>High side of divider, per Config.h <code>VBAT_DIVIDER_RATIO</code></td></tr>
-        <tr><td>Resistor (battery divider)</td><td>1</td><td>27 kΩ</td><td>Low side of divider</td></tr>
+        <tr><td>Resistor (battery divider)</td><td>1</td><td>10 kΩ</td><td>High side of divider, per Config.h <code>VBAT_DIVIDER_RATIO</code></td></tr>
+        <tr><td>Resistor (battery divider)</td><td>1</td><td>2 kΩ</td><td>Low side of divider</td></tr>
         <tr><td>USB cable + PC</td><td>1</td><td>USB-A/C to Micro-USB (per board)</td><td>For flashing and serial monitor</td></tr>
     </table>
 
@@ -458,27 +458,28 @@
         <code>HEATER_HYSTERESIS_C</code> (±1.5°C) below target while only the power-saver unit
         is running.</li>
         <li><strong>MAINTAIN</strong> — entered once the chamber reaches <code>targetTemp</code>.
-        Only the <strong>power-saver unit</strong> (GPIO23, left) keeps running, cycling on/off
+        Only the <strong>power-saver unit</strong> (GPIO27, left) keeps running, cycling on/off
         within the ±1.5°C hysteresis band to hold temperature steady without exceeding target.
         The <strong>boost unit</strong> (GPIO25, right) stays off unless MAINTAIN drops back to
         BOOST.</li>
     </ul>
-    <p>Unit roles are fixed: the left unit (GPIO23) is always the power-saver, the right unit
+    <p>Unit roles are fixed: the left unit (GPIO27) is always the power-saver, the right unit
     (GPIO25) is always the boost unit — there is no runtime role-swapping. Neither channel has a
     public "force on" method — a manual heat request still has to pass through the same
     SafetyMonitor gate as automatic control.</p>
 
     <div class="warning-box">
-        <strong>Confirm GPIO25 against your board before flashing</strong>
-        GPIO25 is not a strapping pin on ESP32-WROOM and is safe as a plain digital output, but
-        confirm it against your specific board's silkscreen before wiring the boost unit's relay
-        to it.
+        <strong>Confirm GPIO27 / GPIO25 against your board before flashing</strong>
+        Neither is a strapping pin on ESP32-WROOM, so both are safe as plain digital outputs, but
+        confirm each against your specific board's silkscreen before wiring the heater relays to
+        them. They sit consecutively on the header (25, 26 fan, 27) along with the exhaust fan
+        relay, so all three relay wires land in one run on the VIN side of the header.
     </div>
 
     <p>To bench-test with only one heater unit wired, that's fine — flash as-is, wire only the left
-    (power-saver) unit to GPIO23, and leave the right (boost) unit unwired; MAINTAIN alone will
+    (power-saver) unit to GPIO27, and leave the right (boost) unit unwired; MAINTAIN alone will
     still hold temperature, it just won't reach the fast BOOST ramp. Do not wire the right unit to
-    GPIO23 in parallel with the left as a shortcut — that combines both units' current draw onto a
+    GPIO27 in parallel with the left as a shortcut — that combines both units' current draw onto a
     single relay rated for one (Design Doc §6), and defeats independent power-saver/boost
     control.</p>
 </div>
@@ -548,25 +549,30 @@ pio device monitor -b 115200
     <h3>GPIO Pin Map (as currently wired in firmware)</h3>
     <table>
         <thead><tr><th>GPIO</th><th>Direction</th><th>Function</th><th>Notes</th></tr></thead>
-        <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
-        <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
-        <tr><td>GPIO 5</td><td>Output</td><td>Exhaust fan relay</td><td>Active per <code>RELAY_ACTIVE_HIGH/LOW</code>; runs full drying cycle</td></tr>
-        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Runs alone during MAINTAIN phase. ≥20A relay.</td></tr>
+        <tr><td>GPIO 14</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 33</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 26</td><td>Output</td><td>Exhaust fan relay</td><td>Active per <code>RELAY_ACTIVE_HIGH/LOW</code>; runs full drying cycle</td></tr>
+        <tr><td>GPIO 27</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Runs alone during MAINTAIN phase. ≥20A relay. Confirm against board silkscreen before flashing.</td></tr>
         <tr><td>GPIO 25</td><td>Output</td><td>Right heater+fan relay — boost unit</td><td>Only on during BOOST phase (see Section 4). ≥20A relay. Confirm against board silkscreen before flashing.</td></tr>
-        <tr><td>GPIO 34</td><td>—</td><td>Unused</td><td>Freed up — was thermal fuse sense in earlier builds; this build has no physical thermal fuse</td></tr>
-        <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Via 100kΩ/27kΩ divider only — never connect 12V directly</td></tr>
-        <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns per Section 12 appendix</td></tr>
-        <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5s to reset</td></tr>
-        <tr><td>GPIO 17</td><td>—</td><td>Unused</td><td>Freed up — was exhaust fan tach sense in earlier builds; this build has no PWM/tach fan wiring</td></tr>
+        <tr><td>GPIO 34</td><td>—</td><td>Unused</td><td>Input-only; freed up — was thermal fuse sense in earlier builds; this build has no physical thermal fuse</td></tr>
+        <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Via 10kΩ/2kΩ divider only — never connect 12V directly</td></tr>
+        <tr><td>GPIO 13</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns per Section 12 appendix</td></tr>
+        <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5s to reset. Hard-wired to the onboard BOOT pushbutton, not a free header pin.</td></tr>
+        <tr><td>GPIO 32</td><td>Output</td><td>Buzzer</td><td>TMB12A12 (12V, 2-pin, self-drive) switched via an external transistor stage, like a relay channel — never wire it directly across the GPIO</td></tr>
+        <tr><td>GPIO 12</td><td>—</td><td>Unused, avoided on purpose</td><td>Boot-strapping pin (flash voltage select) — an external pull-up risks selecting the wrong flash voltage at boot, so left free.</td></tr>
     </table>
+    <p>All pins above are grouped on the VIN side of the 30-pin header (VIN, 3V3, EN, VP/36, VN/39,
+    D34, D35, D32, D33, D25, D26, D27, D14, D12, D13, GND) so the whole wiring harness routes to
+    one side of the board. GPIO0 (factory reset) is the only exception, since it's hard-wired to
+    the onboard BOOT button's own trace rather than being a free header pin.</p>
 
     <h3>Relay module wiring</h3>
     <ol>
         <li>Relay module's logic-side VCC/GND to the ESP32's 3.3V (or 5V, per your module's opto-isolator
         spec) and GND. <strong>Share a common ground</strong> between the ESP32 and the 12V relay side —
         without it, GPIO signals have no reference and relays will chatter or not switch reliably.</li>
-        <li>GPIO23 → left (power-saver) heater relay's trigger input. GPIO25 → right (boost) heater
-        relay's trigger input. GPIO5 → exhaust fan relay's trigger input.</li>
+        <li>GPIO27 → left (power-saver) heater relay's trigger input. GPIO25 → right (boost) heater
+        relay's trigger input. GPIO26 → exhaust fan relay's trigger input.</li>
         <li>Each relay's COM terminal to the 12V distribution bus (through the main fuse/breaker).</li>
         <li>Each heater relay's NO terminal → that heater unit's "+12V in" leg, directly into the
         unit itself. No thermal fuse in this build (see the safety note in Section 2) — the main
@@ -577,14 +583,14 @@ pio device monitor -b 115200
 
     <h3>DHT22 sensor wiring</h3>
     <ul>
-        <li>VCC → 3.3V, GND → GND, Data → GPIO4 (inlet) or GPIO16 (chamber)</li>
+        <li>VCC → 3.3V, GND → GND, Data → GPIO14 (inlet) or GPIO33 (chamber)</li>
         <li>10kΩ resistor between Data and VCC on each sensor (pull-up) — DHT22's data line is
         open-drain and will float/read garbage without it</li>
     </ul>
 
     <h3>Battery voltage sense wiring</h3>
     <ul>
-        <li>12V rail → 100kΩ resistor → GPIO35 → 27kΩ resistor → GND (a voltage divider, not a direct
+        <li>12V rail → 10kΩ resistor → GPIO35 → 2kΩ resistor → GND (a voltage divider, not a direct
         connection)</li>
         <li><strong>Never</strong> connect the 12V rail directly to any ESP32 GPIO — this divider is
         the only safe path, per Config.h's <code>VBAT_DIVIDER_RATIO</code></li>
@@ -833,7 +839,7 @@ pio device monitor -b 115200
         <tr><td><code>DRY_COMPLETE_HOLD_MS</code></td><td>30 min</td><td>ΔAH must hold below the profile threshold this long before auto-completing</td></tr>
         <tr><td><code>INTERVAL_SENSOR_MS</code></td><td>2.5 s</td><td>DHT22 read cadence (hardware minimum ~2s)</td></tr>
         <tr><td><code>INTERVAL_TELEMETRY_MS</code></td><td>30 s</td><td>Periodic telemetry publish cadence</td></tr>
-        <tr><td><code>VBAT_DIVIDER_RATIO</code></td><td>4.704</td><td>(100kΩ+27kΩ)/27kΩ — battery voltage scale factor</td></tr>
+        <tr><td><code>VBAT_DIVIDER_RATIO</code></td><td>6.0</td><td>(10kΩ+2kΩ)/2kΩ — battery voltage scale factor</td></tr>
         <tr><td><code>MAX_CUSTOM_PROFILES</code></td><td>5</td><td><code>custom_0</code>…<code>custom_4</code> storage slots</td></tr>
     </table>
 

@@ -1,0 +1,96 @@
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pct {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.battTrack {
+  width: 48px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-0);
+  overflow: hidden;
+}
+
+.battFill {
+  height: 100%;
+  background: var(--status-good);
+  transition: width 400ms ease, background 200ms ease;
+}
+
+.battFill.warning {
+  background: var(--status-warning);
+}
+
+.battFill.critical {
+  background: var(--status-critical);
+}
+
+.battVoltage {
+  font-size: var(--font-size-xs);
+  color: var(--ink-faint);
+}
+
+.chargingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wifi {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+
+.bar {
+  width: 4px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 1px;
+}
+
+.bar:nth-child(2) {
+  height: 9px;
+}
+.bar:nth-child(3) {
+  height: 12px;
+}
+.bar:nth-child(4) {
+  height: 16px;
+}
+
+.barFilled {
+  background: var(--status-good);
+}
+
+.rssiValue {
+  font-size: var(--font-size-xs);
+  color: var(--ink-muted);
+}
+
+/* Narrow phones: keep the two groups from crowding into one cramped line —
+   drop to two lines (battery, then Wi-Fi) rather than wrapping mid-group. */
+@media (max-width: 360px) {
+  .strip {
+    justify-content: flex-start;
+  }
+
+  .group:last-child {
+    width: 100%;
+  }
+}

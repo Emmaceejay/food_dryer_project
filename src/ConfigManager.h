@@ -13,8 +13,9 @@
 //   "cycle"  — cycle checkpoint for restart recovery
 //   "auth"   — 32-hex-char auth token (generated once at first boot)
 //
-// Note: WiFi credentials are compile-time constants (see WIFI_SSID /
-// WIFI_PASSWORD in Config.h), not stored in NVS at all.
+// Note: WiFi credentials are managed by WiFiManager_App (tzapu/WiFiManager),
+// not this class — they live in their own NVS storage outside the
+// namespaces above. See WiFiManager_App::resetCredentials().
 
 class ConfigManager {
 public:
@@ -60,9 +61,9 @@ public:
     void            clearCycleCheckpoint();
 
     // ── Factory reset ─────────────────────────────────────────────────
-    // Wipes all namespaces managed by this class. WiFi credentials are
-    // compile-time constants, not stored in NVS, so there is nothing to
-    // wipe for those.
+    // Wipes all namespaces managed by this class. Does NOT touch WiFi
+    // credentials — call WiFiManager_App::resetCredentials() alongside
+    // this for a full wipe (see main.cpp checkBootButton()).
     void factoryReset();
 
 private:

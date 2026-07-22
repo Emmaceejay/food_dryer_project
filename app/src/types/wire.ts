@@ -58,6 +58,8 @@ export interface TelemetryPayload {
   estimated_remaining_sec: number;
   wifi_rssi: number;
   battery_voltage?: number;
+  battery_pct?: number;
+  battery_charging?: boolean;
   moisture_delta_gm3: number | null;
   dry_progress_pct: number;
   dry_done_threshold_gm3: number;

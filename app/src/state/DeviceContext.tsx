@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AlertEventPayload, AnnouncePayload, TelemetryPayload } from '../types/wire';
-import { decodeJson, parseAlertEvent, parseAnnounce, parseTelemetry } from '../mqtt/codec';
+import { decodeJson, parseAlertEvent, parseAnnounce, parseDeviceStatus, parseTelemetry } from '../mqtt/codec';
 import { deviceTopics } from '../mqtt/topics';
 import { DEVICE_ID } from '../config/env';
 import { useConnection } from './ConnectionContext';
@@ -19,16 +19,25 @@ interface DeviceContextValue {
   /** The most recent alert event received, with a monotonic sequence number so
    *  effects can detect a *new* event even if the payload content repeats. */
   lastAlertEvent: { seq: number; payload: AlertEventPayload; receivedAtMs: number } | undefined;
+  /**
+   * Device's own retained `status` topic — "online" (published on connect)
+   * or "offline" (the broker's Last Will, fired when the device drops off
+   * ungracefully, e.g. powered down). `undefined` until the retained value
+   * has actually been delivered post-subscribe — never assume online just
+   * because the browser's MQTT websocket is connected.
+   */
+  deviceOnline: boolean | undefined;
 }
 
 const DeviceContext = createContext<DeviceContextValue | undefined>(undefined);
 
 export function DeviceProvider({ children }: { children: ReactNode }) {
-  const { client } = useConnection();
+  const { client, connState } = useConnection();
 
   const [announce, setAnnounce] = useState<AnnouncePayload>();
   const [telemetry, setTelemetry] = useState<TelemetryPayload>();
   const [telemetryReceivedAtMs, setTelemetryReceivedAtMs] = useState<number>();
+  const [deviceOnline, setDeviceOnline] = useState<boolean>();
   const [lastAlertEvent, setLastAlertEvent] = useState<{
     seq: number;
     payload: AlertEventPayload;
@@ -42,7 +51,10 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
 
     client.onMessage((topic, payload) => {
       try {
-        if (topic === topics.announce) {
+        if (topic === topics.status) {
+          const status = parseDeviceStatus(payload);
+          if (status) setDeviceOnline(status === 'online');
+        } else if (topic === topics.announce) {
           const parsed = parseAnnounce(decodeJson(payload));
           if (parsed) setAnnounce(parsed);
         } else if (topic === topics.telemetry) {
@@ -62,9 +74,17 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     });
   }, [client]);
 
+  // The broker only redelivers the retained status on a fresh subscribe, so
+  // once our own websocket drops we can no longer vouch for the last value —
+  // treat it as unknown until the next connection resubscribes and the
+  // retained (or LWT) message arrives again.
+  useEffect(() => {
+    if (connState !== 'connected') setDeviceOnline(undefined);
+  }, [connState]);
+
   return (
     <DeviceContext.Provider
-      value={{ announce, telemetry, telemetryReceivedAtMs, lastAlertEvent }}
+      value={{ announce, telemetry, telemetryReceivedAtMs, lastAlertEvent, deviceOnline }}
     >
       {children}
     </DeviceContext.Provider>

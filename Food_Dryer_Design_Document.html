@@ -416,7 +416,7 @@ PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
       <!-- LEFT HEATER+FAN unit, bracket-mounted low on inner wall -->
       <rect x="46" y="285" width="88" height="50" fill="#ff6d00" rx="4"/>
       <text x="90" y="302" text-anchor="middle" fill="white" font-size="9" font-weight="bold">HEATER+FAN</text>
-      <text x="90" y="314" text-anchor="middle" fill="white" font-size="9">GPIO23</text>
+      <text x="90" y="314" text-anchor="middle" fill="white" font-size="9">GPIO27</text>
       <text x="90" y="326" text-anchor="middle" fill="white" font-size="8">bracket-mounted, low</text>
       <line x1="46" y1="310" x2="20" y2="310" stroke="#0277bd" stroke-width="2" marker-end="url(#arrowBlP)"/>
       <text x="90" y="345" text-anchor="middle" fill="#0277bd" font-size="8">← duct to outside air</text>
@@ -433,12 +433,12 @@ PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
       <circle cx="350" cy="225" r="25" fill="#1b5e20" stroke="#004d40" stroke-width="2"/>
       <text x="350" y="219" text-anchor="middle" fill="white" font-size="9" font-weight="bold">EXHAUST</text>
       <text x="350" y="231" text-anchor="middle" fill="white" font-size="9">FAN</text>
-      <text x="350" y="243" text-anchor="middle" fill="white" font-size="8">GPIO5 ↑</text>
+      <text x="350" y="243" text-anchor="middle" fill="white" font-size="8">GPIO26 ↑</text>
       <!-- DHT22 sensors -->
       <circle cx="460" cy="390" r="8" fill="#1b5e20"/>
-      <text x="472" y="387" fill="#1b5e20" font-size="9" font-weight="bold">DHT22-CHAMBER (GPIO16)</text>
+      <text x="472" y="387" fill="#1b5e20" font-size="9" font-weight="bold">DHT22-CHAMBER (GPIO33)</text>
       <circle cx="240" cy="390" r="8" fill="#0277bd"/>
-      <text x="252" y="387" fill="#0277bd" font-size="9" font-weight="bold">DHT22-INLET (GPIO4)</text>
+      <text x="252" y="387" fill="#0277bd" font-size="9" font-weight="bold">DHT22-INLET (GPIO14)</text>
       <!-- Overall width dimension -->
       <line x1="0" y1="452" x2="700" y2="452" stroke="#546e7a" stroke-width="1"/>
       <line x1="0" y1="448" x2="0" y2="456" stroke="#546e7a" stroke-width="1"/>
@@ -534,7 +534,7 @@ PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
       <rect x="15" y="148" width="130" height="60" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
       <text x="80" y="170" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">LEFT HEATER+FAN</text>
       <text x="80" y="184" text-anchor="middle" fill="#e65100" font-size="9">bracket-mounted, low</text>
-      <text x="80" y="198" text-anchor="middle" fill="#e65100" font-size="9">GPIO23 relay</text>
+      <text x="80" y="198" text-anchor="middle" fill="#e65100" font-size="9">GPIO27 relay</text>
       <rect x="535" y="148" width="130" height="60" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
       <text x="600" y="170" text-anchor="middle" fill="#bf360c" font-size="10" font-weight="bold">RIGHT HEATER+FAN</text>
       <text x="600" y="184" text-anchor="middle" fill="#e65100" font-size="9">bracket-mounted, low</text>
@@ -583,7 +583,7 @@ PLAN VIEW (Top-Down)  ·  Scale ≈ 1:20  ·  All dimensions in mm
       <rect x="265" y="100" width="150" height="60" rx="8" fill="#e8f5e9" stroke="#2c6e2e" stroke-width="2.5"/>
       <text x="340" y="122" text-anchor="middle" fill="#1a4a1c" font-size="10" font-weight="bold">EXHAUST FAN</text>
       <text x="340" y="137" text-anchor="middle" fill="#2e7d32" font-size="9">Top center roof</text>
-      <text x="340" y="152" text-anchor="middle" fill="#2e7d32" font-size="9">GPIO5 · runs full cycle</text>
+      <text x="340" y="152" text-anchor="middle" fill="#2e7d32" font-size="9">GPIO26 · runs full cycle</text>
 
       <!-- Arrow: exhaust fan → outside (up/out) -->
       <line x1="340" y1="100" x2="340" y2="58" stroke="#0288d1" stroke-width="2.5" marker-end="url(#arrowB3)"/>
@@ -630,7 +630,7 @@ OUTSIDE AMBIENT AIR (fresh, dry)
              moist air rises
                   ↑  ↑  ↑
             ┌─────────────┐
-            │ EXHAUST FAN │  GPIO5 relay — runs all cycle
+            │ EXHAUST FAN │  GPIO26 relay — runs all cycle
             └──────┬──────┘
                    │ ↑
               CHIMNEY (123mm)
@@ -661,7 +661,7 @@ OUTSIDE AMBIENT AIR (fresh, dry)
 FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
 
                   ┌──────────────────────┐
-                  │     EXHAUST FAN      │  ← GPIO5 (your outlet fan)
+                  │     EXHAUST FAN      │  ← GPIO26 (your outlet fan)
                   │    (top center roof) │
                   └──────────┬───────────┘
                              │ ↑ ↑ ↑  moist air exits through chimney
@@ -675,7 +675,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
     │           ⊕ DHT22-INL (~80mm)                                │
     │                                                               │
     │[HEATER+FAN]  ↑ convection, cross-mixing  [HEATER+FAN]        │
-    │[low, GPIO23] ↑ (no sealed bay)         [low, GPIO25]         │
+    │[low, GPIO27] ↑ (no sealed bay)         [low, GPIO25]         │
     │  ▲ duct to outside                       duct to outside ▲   │
     └──┴───────────────────────────────────────────────────────┴───┘
      LEFT wall                660mm CHAMBER                RIGHT wall
@@ -716,7 +716,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
       <!-- Exhaust fan (circle at center-top) -->
       <circle cx="355" cy="148" r="24" fill="#1b5e20" stroke="#004d40" stroke-width="2"/>
       <text x="355" y="144" text-anchor="middle" fill="white" font-size="9" font-weight="bold">EXHAUST</text>
-      <text x="355" y="156" text-anchor="middle" fill="white" font-size="9">FAN GPIO5</text>
+      <text x="355" y="156" text-anchor="middle" fill="white" font-size="9">FAN GPIO26</text>
       <!-- ROOF PANEL -->
       <rect x="8" y="135" width="704" height="14" fill="#455a64" rx="2"/>
       <text x="355" y="131" text-anchor="middle" fill="#455a64" font-size="9">ROOF PANEL</text>
@@ -738,11 +738,11 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
       <text x="355" y="754" text-anchor="middle" fill="#e65100" font-size="8">─ ─ HEATER MOUNTING ZONE ≈100mm ─ ─</text>
       <!-- DHT22 CHAMBER (~440mm from floor — near tray 2) -->
       <circle cx="355" cy="523" r="7" fill="#1b5e20" stroke="#004d40" stroke-width="1.5"/>
-      <text x="367" y="520" fill="#1b5e20" font-size="8" font-weight="bold">DHT22-CHAMBER (GPIO16)</text>
+      <text x="367" y="520" fill="#1b5e20" font-size="8" font-weight="bold">DHT22-CHAMBER (GPIO33)</text>
       <text x="367" y="531" fill="#1b5e20" font-size="8">at Tray 2 height · 440mm</text>
       <!-- DHT22 INLET (~80mm from floor — near tray 1) -->
       <circle cx="355" cy="775" r="7" fill="#0277bd" stroke="#01579b" stroke-width="1.5"/>
-      <text x="367" y="772" fill="#0277bd" font-size="8" font-weight="bold">DHT22-INLET (GPIO4)</text>
+      <text x="367" y="772" fill="#0277bd" font-size="8" font-weight="bold">DHT22-INLET (GPIO14)</text>
       <text x="367" y="783" fill="#0277bd" font-size="8">80mm from floor</text>
       <!-- RIGHT OUTER WALL -->
       <rect x="668" y="149" width="38" height="686" fill="#90a4ae"/>
@@ -752,7 +752,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
       <!-- LEFT HEATER+FAN unit — bracket-mounted low against inner wall -->
       <rect x="50" y="763" width="86" height="60" fill="#ff6d00" rx="5" stroke="#bf360c" stroke-width="2"/>
       <text x="93" y="783" text-anchor="middle" fill="white" font-size="9" font-weight="bold">HEATER+FAN</text>
-      <text x="93" y="796" text-anchor="middle" fill="white" font-size="9">GPIO23 relay</text>
+      <text x="93" y="796" text-anchor="middle" fill="white" font-size="9">GPIO27 relay</text>
       <text x="93" y="809" text-anchor="middle" fill="white" font-size="8">fan/intake → wall</text>
       <text x="93" y="820" text-anchor="middle" fill="white" font-size="8">output → chamber</text>
       <line x1="50" y1="793" x2="12" y2="793" stroke="#0277bd" stroke-width="2" marker-end="url(#arrowBl)"/>
@@ -889,7 +889,7 @@ FRONT SECTION VIEW — Open Chamber, Side-Mounted Heaters, Top Center Exhaust
         <tr><td>Type</td><td>12V dual-element combo heater+fan cube, ~80×80mm face (depth unconfirmed — verify against the physical part before fabrication)</td></tr>
         <tr><td>Voltage</td><td>12V DC</td></tr>
         <tr><td>Power per unit</td><td>≈200W in service (one switch/element enabled). 300W max available if both elements are enabled — <strong>not used in this design</strong>.</td></tr>
-        <tr><td>Wiring — left unit</td><td>Its "200W" switch is replaced by a dedicated relay contact on <strong>GPIO23</strong> (independent channel)</td></tr>
+        <tr><td>Wiring — left unit</td><td>Its "200W" switch is replaced by a dedicated relay contact on <strong>GPIO27</strong> (independent channel)</td></tr>
         <tr><td>Wiring — right unit</td><td>Its "200W" switch is replaced by a dedicated relay contact on a <strong>second, independent channel — GPIO25</strong>, allocated in <code>Config.h</code> as <code>PIN_HEATER2_RELAY</code> (confirm against your board's silkscreen before flashing)</td></tr>
         <tr><td>Relay current rating required</td><td>≥20A at 12V per relay — each relay only ever carries one unit's ≈16.7A (200W ÷ 12V)</td></tr>
         <tr><td>Cable to each relay</td><td>Minimum 2.5 mm² silicone-insulated wire (heat-resistant), unchanged per channel</td></tr>
@@ -939,7 +939,7 @@ ROOF VIEW (looking down from above — top panel removed)
 │   (bracket-mounted, low)         (bracket-mounted, low)          │
 │                                                                  │
 │                   ┌──────────────────────┐                       │
-│                   │    EXHAUST FAN        │ ← GPIO5 relay       │
+│                   │    EXHAUST FAN        │ ← GPIO26 relay      │
 │                   │    + CHIMNEY DUCT     │   (your outlet fan)  │
 │                   │    123mm above panel  │                       │
 │                   └──────────────────────┘                       │
@@ -959,7 +959,7 @@ ROOF VIEW (looking down from above — top panel removed)
 
     <h3>Exhaust Fan Operating Rules</h3>
     <ul>
-        <li>Runs on <strong>GPIO5 relay</strong> — a separate relay channel from the heater relay</li>
+        <li>Runs on <strong>GPIO26 relay</strong> — a separate relay channel from the heater relay</li>
         <li>Must run <strong>continuously during the full drying cycle</strong></li>
         <li>Must continue running during heater-off periods — moisture removal does not stop when the heater cycles off</li>
         <li>In the firmware: <code>applyFanAutoMode()</code> keeps the exhaust fan ON during both
@@ -1040,19 +1040,19 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <tr>
             <td>Left heater + fan unit</td>
             <td>Bracket-mounted inside left side wall, low (~100mm heater mounting zone); fan/intake face toward the wall/duct, heater-core/output face into the chamber</td>
-            <td>GPIO23</td>
+            <td>GPIO27</td>
             <td>Independent relay — controls this unit only</td>
         </tr>
         <tr>
             <td>Right heater + fan unit</td>
             <td>Bracket-mounted inside right side wall, low (~100mm heater mounting zone); fan/intake face toward the wall/duct, heater-core/output face into the chamber</td>
             <td>GPIO25 (confirm against board silkscreen before flashing)</td>
-            <td>Independent relay — this is the "boost" unit, targeted separately from the left "power-saver" unit (GPIO23) by firmware's BOOST/MAINTAIN heat-phase logic</td>
+            <td>Independent relay — this is the "boost" unit, targeted separately from the left "power-saver" unit (GPIO27) by firmware's BOOST/MAINTAIN heat-phase logic</td>
         </tr>
         <tr>
             <td>Exhaust fan (outlet)</td>
             <td>Top center of roof panel, 380mm from each outer wall</td>
-            <td>GPIO5</td>
+            <td>GPIO26</td>
             <td>Fan relay — runs full cycle including heater-off periods</td>
         </tr>
         <tr>
@@ -1064,13 +1064,13 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <tr>
             <td>DHT22 — Inlet sensor</td>
             <td>Lower drying chamber, ~80mm above floor</td>
-            <td>GPIO4</td>
+            <td>GPIO14</td>
             <td>Sensor input — 10kΩ pull-up to 3.3V</td>
         </tr>
         <tr>
             <td>DHT22 — Chamber sensor</td>
             <td>Center of drying chamber at Tray 2 height (~440mm above floor)</td>
-            <td>GPIO16</td>
+            <td>GPIO33</td>
             <td>Sensor input — 10kΩ pull-up to 3.3V</td>
         </tr>
         <tr>
@@ -1093,14 +1093,14 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         </tr>
         <tr>
             <td>Battery voltage sense</td>
-            <td>Control board — ADC via 100kΩ/27kΩ divider from 12V rail</td>
+            <td>Control board — ADC via 10kΩ/2kΩ divider from 12V rail</td>
             <td>GPIO35</td>
             <td>ADC input only — never connect 12V directly to GPIO</td>
         </tr>
         <tr>
             <td>Status LED</td>
             <td>Front panel indicator or onboard devkit LED</td>
-            <td>GPIO2</td>
+            <td>GPIO13</td>
             <td>Digital output</td>
         </tr>
         <tr>
@@ -1108,6 +1108,12 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
             <td>Onboard BOOT button or front-panel recessed button</td>
             <td>GPIO0</td>
             <td>Hold 5 seconds to wipe WiFi credentials and reboot</td>
+        </tr>
+        <tr>
+            <td>Buzzer</td>
+            <td>Front panel or control board — TMB12A12 (12V, 2-pin, self-drive)</td>
+            <td>GPIO32</td>
+            <td>Switched via external transistor stage (12V, not GPIO-driven directly); confirms button/app actions and warns of low battery before shutdown</td>
         </tr>
     </table>
 </div>
@@ -1123,17 +1129,22 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <thead>
             <tr><th>GPIO</th><th>Direction</th><th>Function</th><th>Notes</th></tr>
         </thead>
-        <tr><td>GPIO 4</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
-        <tr><td>GPIO 16</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
-        <tr><td>GPIO 5</td><td>Output</td><td>Exhaust fan relay</td><td>Active HIGH default; runs full drying cycle</td></tr>
-        <tr><td>GPIO 23</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Active HIGH; independent channel, relay ≥ 20A rated (carries this unit's ≈16.7A only). Runs alone during MAINTAIN phase.</td></tr>
+        <tr><td>GPIO 14</td><td>Input</td><td>DHT22 Inlet sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 33</td><td>Input</td><td>DHT22 Chamber sensor</td><td>10kΩ pull-up to 3.3V required</td></tr>
+        <tr><td>GPIO 26</td><td>Output</td><td>Exhaust fan relay</td><td>Active HIGH default; runs full drying cycle</td></tr>
+        <tr><td>GPIO 27</td><td>Output</td><td>Left heater+fan relay — power-saver unit</td><td>Active HIGH; independent channel, relay ≥ 20A rated (carries this unit's ≈16.7A only). Runs alone during MAINTAIN phase. Confirm against board silkscreen before flashing.</td></tr>
         <tr><td>GPIO 25 (confirm against board silkscreen before flashing)</td><td>Output</td><td>Right heater+fan relay — boost unit</td><td>Active HIGH; independent channel, relay ≥ 20A rated. Allocated in <code>Config.h</code> as <code>PIN_HEATER2_RELAY</code>. Only on during BOOST phase.</td></tr>
-        <tr><td>GPIO 34</td><td>—</td><td>Unused</td><td>Freed up — was thermal fuse sense in earlier builds; this build has no physical thermal fuse</td></tr>
+        <tr><td>GPIO 34</td><td>—</td><td>Unused</td><td>Input-only; freed up — was thermal fuse sense in earlier builds, this build has no physical thermal fuse</td></tr>
         <tr><td>GPIO 35</td><td>Input</td><td>Battery voltage ADC</td><td>Resistor divider only — never connect 12V directly</td></tr>
-        <tr><td>GPIO 2</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns show system state</td></tr>
-        <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5 s to reset</td></tr>
-        <tr><td>GPIO 17</td><td>—</td><td>Unused</td><td>Freed up — was exhaust fan tach sense in earlier builds; this build has no PWM/tach fan wiring</td></tr>
+        <tr><td>GPIO 13</td><td>Output</td><td>Status LED</td><td>Active HIGH; blink patterns show system state</td></tr>
+        <tr><td>GPIO 0</td><td>Input</td><td>Factory reset button</td><td>Active LOW, internal pull-up; hold 5 s to reset. Hard-wired to the onboard BOOT pushbutton, not a free header pin.</td></tr>
+        <tr><td>GPIO 32</td><td>Output</td><td>Buzzer</td><td>TMB12A12 — 12V, 2-pin, self-drive magnetic transducer (own internal oscillator; steady DC = tone, no PWM signal needed). Switched via an external transistor stage like a relay channel, NOT driven directly by the 3.3V GPIO. Confirms button actions/app commands, warns before low-battery shutdown.</td></tr>
+        <tr><td>GPIO 12</td><td>—</td><td>Unused, avoided on purpose</td><td>Boot-strapping pin (flash voltage select) — an external pull-up (e.g. a DHT22) risks selecting the wrong flash voltage at boot, so left free rather than reused.</td></tr>
     </table>
+    <p>All pins above are grouped on the VIN side of the 30-pin header (VIN, 3V3, EN, VP/36, VN/39,
+    D34, D35, D32, D33, D25, D26, D27, D14, D12, D13, GND) so the wiring harness routes to one side
+    of the board. The only exception is GPIO0 (factory reset), which is hard-wired to the onboard
+    BOOT button's own trace rather than being a free header pin choice.</p>
 
     <h3>Safety Layers</h3>
 
@@ -1152,7 +1163,7 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <tr>
             <td><strong>Layer 2</strong></td>
             <td>Firmware — two-gate heater design</td>
-            <td>SafetyMonitor's <code>_controlEnabled</code> AND HeaterController's per-channel target gate must both be true before a heater relay goes HIGH. Neither gate alone can energise a relay. <code>_controlEnabled</code> is a single gate shared by both relay channels (a safety cutoff always affects both units at once), while the target gate is independent per channel — this is what allows the power-saver unit (GPIO23) and boost unit (GPIO25) to be targeted differently by the BOOST/MAINTAIN heat-phase logic while safety cutoffs still apply chamber-wide.</td>
+            <td>SafetyMonitor's <code>_controlEnabled</code> AND HeaterController's per-channel target gate must both be true before a heater relay goes HIGH. Neither gate alone can energise a relay. <code>_controlEnabled</code> is a single gate shared by both relay channels (a safety cutoff always affects both units at once), while the target gate is independent per channel — this is what allows the power-saver unit (GPIO27) and boost unit (GPIO25) to be targeted differently by the BOOST/MAINTAIN heat-phase logic while safety cutoffs still apply chamber-wide.</td>
         </tr>
         <tr>
             <td><strong>Layer 3</strong></td>
@@ -1203,7 +1214,7 @@ TRAY STACK — Side View with Heights (2-Tray Configuration)
         <li><strong>Fit the protective guard grilles</strong> over each unit's hot heater-core face</li>
         <li><strong>Install exhaust fan and chimney duct</strong> — flush into roof center panel; seal chimney flange with silicone</li>
         <li><strong>Fit duct intake mesh screens</strong> — at the outside termination of each unit's duct; make removable for cleaning</li>
-        <li><strong>Wire electrical components</strong> — left (power-saver) heater unit to its relay (GPIO23), right (boost) heater unit to its own independent relay (GPIO25 — confirm against board silkscreen before flashing); exhaust fan to relay (GPIO5); sensors to GPIO4 and GPIO16 with pull-up resistors. Confirm each unit's second (unused) switch/element is physically disconnected, not just left off.</li>
+        <li><strong>Wire electrical components</strong> — left (power-saver) heater unit to its relay (GPIO27), right (boost) heater unit to its own independent relay (GPIO25 — confirm against board silkscreen before flashing); exhaust fan to relay (GPIO26); sensors to GPIO14 and GPIO33 with pull-up resistors. Confirm each unit's second (unused) switch/element is physically disconnected, not just left off.</li>
         <li><strong>Install control board and enclosure</strong> — weatherproof box on outside of dryer, not inside the chamber</li>
         <li><strong>Fit legs</strong> — 150 mm minimum, rubber levelling feet; ensure dryer is level</li>
         <li><strong>Hang door</strong> — full-width front panel; high-temperature silicone door seal around frame</li>

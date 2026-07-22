@@ -60,7 +60,7 @@ public:
 
 private:
     bool _controlEnabled = true;
-    HeaterChannel _ch[2];   // [0] = power-saver (GPIO23), [1] = boost (GPIO25)
+    HeaterChannel _ch[2];   // [0] = power-saver (GPIO27), [1] = boost (GPIO25)
 
     // Duty-cycle rolling window — shared window timing, per-channel accumulators
     unsigned long _dutyWindowStartMs = 0;

@@ -73,7 +73,7 @@ export class DryerMqttClient {
   /** Subscribes to the standard device topics for the given device id. */
   subscribeDevice(deviceId: string): void {
     const topics = deviceTopics(deviceId);
-    const list = [topics.announce, topics.telemetry, topics.alerts];
+    const list = [topics.status, topics.announce, topics.telemetry, topics.alerts];
     this.client?.subscribe(list, { qos: 1 }, (err) => {
       if (err) console.error('[mqtt] subscribe failed', list, err);
     });

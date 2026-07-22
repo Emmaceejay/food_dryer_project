@@ -1,38 +1,47 @@
 #include "WiFiManager_App.h"
 #include "Config.h"
-#include <WiFi.h>
+#include <WiFiManager.h>   // tzapu/WiFiManager
 
-static const char* wifiStatusStr(wl_status_t s) {
-    switch (s) {
-        case WL_IDLE_STATUS:     return "IDLE";
-        case WL_NO_SSID_AVAIL:   return "NO_SSID_AVAIL — SSID not seen in scan (typo? 5GHz-only network? out of range?)";
-        case WL_SCAN_COMPLETED:  return "SCAN_COMPLETED";
-        case WL_CONNECTED:       return "CONNECTED";
-        case WL_CONNECT_FAILED:  return "CONNECT_FAILED — usually a wrong password";
-        case WL_CONNECTION_LOST: return "CONNECTION_LOST";
-        case WL_DISCONNECTED:    return "DISCONNECTED";
-        default:                 return "UNKNOWN";
+static WiFiManager wm;
+
+void WiFiManager_App::init(const String& apName) {
+    _apName = apName;
+
+    wm.setConfigPortalTimeout(WIFI_PORTAL_TIMEOUT_S);
+    wm.setConnectTimeout(20);          // STA connect attempt timeout (s)
+    wm.setDebugOutput(false);          // silence WiFiManager's own serial noise
+
+    Serial.printf("[WiFi] Connecting... AP fallback: '%s' (setup window: %us)\n",
+                  _apName.c_str(), (unsigned)WIFI_PORTAL_TIMEOUT_S);
+
+    // autoConnect() tries the saved network first, and only falls back to
+    // the setup AP if that fails. If the setup window itself times out
+    // with no credentials submitted, restart and try the whole thing
+    // again rather than looping the portal indefinitely in place.
+    if (!wm.autoConnect(_apName.c_str())) {
+        Serial.println("[WiFi] Setup window elapsed without a connection — restarting.");
+        delay(1000);
+        ESP.restart();
+    }
+
+    Serial.println("[WiFi] Connected. IP: " + WiFi.localIP().toString()
+                   + "  RSSI: " + WiFi.RSSI() + " dBm");
+}
+
+void WiFiManager_App::openPortal() {
+    Serial.printf("[WiFi] Setup portal requested — opening '%s' for %us\n",
+                  _apName.c_str(), (unsigned)WIFI_PORTAL_TIMEOUT_S);
+
+    wm.setConfigPortalTimeout(WIFI_PORTAL_TIMEOUT_S);
+    if (wm.startConfigPortal(_apName.c_str())) {
+        Serial.println("[WiFi] Connected via setup portal. IP: " + WiFi.localIP().toString());
+    } else {
+        Serial.println("[WiFi] Setup portal closed without a new connection.");
     }
 }
 
-void WiFiManager_App::init() {
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-    Serial.printf("[WiFi] Connecting to '%s'...\n", WIFI_SSID);
-    unsigned long lastStatusMs = millis();
-    while (WiFi.status() != WL_CONNECTED) {
-        delay(250);
-        Serial.print(".");
-        if (millis() - lastStatusMs >= 5000) {
-            lastStatusMs = millis();
-            Serial.printf("\n[WiFi] Still not connected — status=%d (%s)\n",
-                          (int)WiFi.status(), wifiStatusStr(WiFi.status()));
-        }
-    }
-    Serial.println();
-    Serial.println("[WiFi] Connected. IP: " + WiFi.localIP().toString()
-                   + "  RSSI: " + WiFi.RSSI() + " dBm");
+void WiFiManager_App::resetCredentials() {
+    wm.resetSettings();
 }
 
 void WiFiManager_App::update() {

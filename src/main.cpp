@@ -17,6 +17,7 @@
 #include "DryerState.h"
 
 #include "StatusLed.h"
+#include "BuzzerManager.h"
 #include "SensorManager.h"
 #include "FanController.h"
 #include "HeaterController.h"
@@ -32,6 +33,7 @@ static DryerState         state;
 
 // ── Module instances ──────────────────────────────────────────────────
 static StatusLed          statusLed;
+static BuzzerManager      buzzer;
 static SensorManager      sensors;
 static FanController      fans;
 static HeaterController   heater;
@@ -48,33 +50,135 @@ static MqttManager        mqtt;
 static bool pendingCommandConfirm = false;
 
 // ── Battery ADC ────────────────────────────────────────────────────────
-static unsigned long lastBatReadMs = 0;
+static unsigned long lastBatReadMs           = 0;
+static uint8_t       lowBatteryDebounceCount = 0;
+static bool          batteryChargingLatched  = false;
+static uint8_t       chargeStateDebounceCount = 0;
 
+// State-of-charge lookup for a 12V lead-acid pack, resting-voltage curve
+// (25°C, no load/charge current). The pack is read here while it may be
+// under load or actively charging, not truly at rest, so treat the
+// result as an indicative estimate for the operator, not a precision
+// fuel gauge — voltage-only SoC has no better alternative without a
+// coulomb counter, and this is the standard approximation for the
+// purpose (matches common 12V lead-acid SoC references).
+struct SocPoint { float voltage; uint8_t pct; };
+static const SocPoint SOC_CURVE[] = {
+    { 12.70f, 100 }, { 12.50f, 90 }, { 12.42f, 80 }, { 12.32f, 70 }, { 12.20f, 60 },
+    { 12.06f,  50 }, { 11.90f, 40 }, { 11.75f, 30 }, { 11.58f, 20 }, { 11.31f, 10 },
+    { 10.50f,   0 },
+};
+static constexpr uint8_t SOC_CURVE_LEN = sizeof(SOC_CURVE) / sizeof(SOC_CURVE[0]);
+
+static uint8_t batteryVoltageToPct(float v) {
+    if (v >= SOC_CURVE[0].voltage) return 100;
+    if (v <= SOC_CURVE[SOC_CURVE_LEN - 1].voltage) return 0;
+    for (uint8_t i = 0; i < SOC_CURVE_LEN - 1; i++) {
+        const SocPoint& hi = SOC_CURVE[i];
+        const SocPoint& lo = SOC_CURVE[i + 1];
+        if (v <= hi.voltage && v >= lo.voltage) {
+            float frac = (v - lo.voltage) / (hi.voltage - lo.voltage);
+            return (uint8_t)(lo.pct + frac * (hi.pct - lo.pct) + 0.5f);
+        }
+    }
+    return 0;   // unreachable — bounds already handled above
+}
+
+// Debounced low-battery buzzer warning — see Config.h for the thresholds.
+// Requires BATTERY_LOW_DEBOUNCE_READS consecutive low samples before
+// alarming (filters heater-relay inrush sag on the sense line), but
+// recovers as soon as a single reading clears the threshold+margin —
+// fail-safe toward silence rather than toward a stuck alarm.
 static void updateBatteryVoltage() {
     if (millis() - lastBatReadMs < INTERVAL_BATSENSE_MS) return;
     lastBatReadMs = millis();
     uint32_t mV = analogReadMilliVolts(PIN_BATTERY_SENSE);
     state.batteryVoltage = (float)mV * VBAT_DIVIDER_RATIO / 1000.0f;
-}
+    state.batteryPct     = batteryVoltageToPct(state.batteryVoltage);
 
-// ── Factory reset (hold BOOT button) ───────────────────────────────────
-static unsigned long bootButtonPressedMs = 0;
-static bool          bootButtonHeld      = false;
-
-static void checkFactoryReset() {
-    bool pressed = (digitalRead(PIN_FACTORY_RESET) == LOW);   // active LOW
-    if (pressed) {
-        if (!bootButtonHeld) {
-            bootButtonHeld      = true;
-            bootButtonPressedMs = millis();
-        } else if (millis() - bootButtonPressedMs >= FACTORY_RESET_HOLD_MS) {
-            Serial.println("[Main] !! FACTORY RESET triggered — wiping config.");
-            config.factoryReset();
-            delay(300);
-            ESP.restart();
+    // Charging heuristic — see Config.h's BATTERY_CHARGING_ENTER_V comment
+    // for why this is voltage-only. Debounced symmetrically in both
+    // directions; a sample that agrees with the CURRENT state (or falls
+    // in the hysteresis gap) resets the counter rather than advancing it.
+    bool enterCharging = state.batteryVoltage >= BATTERY_CHARGING_ENTER_V;
+    bool exitCharging  = state.batteryVoltage <= BATTERY_CHARGING_EXIT_V;
+    if (!batteryChargingLatched && enterCharging) {
+        if (++chargeStateDebounceCount >= BATTERY_CHARGE_DEBOUNCE_READS) {
+            batteryChargingLatched  = true;
+            chargeStateDebounceCount = 0;
+        }
+    } else if (batteryChargingLatched && exitCharging) {
+        if (++chargeStateDebounceCount >= BATTERY_CHARGE_DEBOUNCE_READS) {
+            batteryChargingLatched  = false;
+            chargeStateDebounceCount = 0;
         }
     } else {
-        bootButtonHeld = false;
+        chargeStateDebounceCount = 0;
+    }
+    state.batteryCharging = batteryChargingLatched;
+
+    bool low = state.batteryVoltage > 0.0f && state.batteryVoltage < BATTERY_LOW_VOLTAGE_V;
+    if (low) {
+        if (lowBatteryDebounceCount < BATTERY_LOW_DEBOUNCE_READS) lowBatteryDebounceCount++;
+    } else {
+        lowBatteryDebounceCount = 0;
+    }
+
+    if (lowBatteryDebounceCount >= BATTERY_LOW_DEBOUNCE_READS) {
+        buzzer.setAlarm(state.batteryVoltage < BATTERY_CRITICAL_VOLTAGE_V
+                             ? BuzzerAlarm::LOW_BATTERY_CRIT
+                             : BuzzerAlarm::LOW_BATTERY_WARN);
+    } else if (state.batteryVoltage <= 0.0f ||
+               state.batteryVoltage >= BATTERY_LOW_VOLTAGE_V + BATTERY_RECOVERY_MARGIN_V) {
+        buzzer.setAlarm(BuzzerAlarm::NONE);
+    }
+}
+
+// ── Boot button (BOOT / GPIO0) — two-tier hold ──────────────────────────
+// WIFI_SETUP_HOLD_MS    -> reopen the WiFi setup portal (network reconfig
+//                          only; refused while a cycle is RUNNING/PAUSED,
+//                          since it blocks loop() for the portal's duration).
+// FACTORY_RESET_HOLD_MS -> full config + WiFi credential wipe and reboot.
+static unsigned long bootButtonPressedMs      = 0;
+static bool          bootButtonHeld           = false;
+static bool          wifiPortalFiredThisPress = false;
+
+static void checkBootButton() {
+    bool pressed = (digitalRead(PIN_FACTORY_RESET) == LOW);   // active LOW
+    if (!pressed) {
+        bootButtonHeld           = false;
+        wifiPortalFiredThisPress = false;
+        return;
+    }
+
+    if (!bootButtonHeld) {
+        bootButtonHeld      = true;
+        bootButtonPressedMs = millis();
+        return;
+    }
+
+    unsigned long heldMs = millis() - bootButtonPressedMs;
+
+    if (heldMs >= FACTORY_RESET_HOLD_MS) {
+        Serial.println("[Main] !! FACTORY RESET triggered — wiping config.");
+        // Blocking, not beep(): ESP.restart() below fires before loop()
+        // ever comes back around to give the async player an update() call.
+        buzzer.beepBlocking(500);   // one long warning beep — destructive action
+        config.factoryReset();
+        wifi.resetCredentials();
+        delay(300);
+        ESP.restart();
+        return;
+    }
+
+    bool cycleIdle = (state.cycleState != CycleState::RUNNING &&
+                       state.cycleState != CycleState::PAUSED);
+    if (!wifiPortalFiredThisPress && cycleIdle && heldMs >= WIFI_SETUP_HOLD_MS) {
+        wifiPortalFiredThisPress = true;
+        // Blocking, not beep(): openPortal() below blocks loop() itself
+        // for the portal's duration, so the async player would never run.
+        buzzer.beepBlocking(80, 80, 2);   // two short beeps — portal opening
+        wifi.openPortal();   // blocks loop() until closed — safe: cycle is idle
     }
 }
 
@@ -176,6 +280,11 @@ static void processCommand() {
     PendingCommand& cmd = state.pending;
     if (!cmd.hasCommand) return;
 
+    // Set by either rejection branch below; decides which beep fires at
+    // the end. A command that's partly valid, partly rejected still plays
+    // REJECT — the operator should know something in it didn't apply.
+    bool commandRejected = false;
+
     // ── cycle_action ─────────────────────────────────────────────────
     if (cmd.cycleAction == "start") {
         cycle.start(state, config);
@@ -196,6 +305,7 @@ static void processCommand() {
                           state.targetTemp, state.dryDoneThresholdGm3);
         } else {
             Serial.println("[Main] Profile command rejected — unknown id.");
+            commandRejected = true;
         }
     }
 
@@ -255,10 +365,12 @@ static void processCommand() {
         String err;
         if (!profiles.pushCustomProfile(cmd.customProfileJson, err)) {
             Serial.println("[Main] Custom profile rejected: " + err);
+            commandRejected = true;
         }
     }
 
     cmd.clear();
+    buzzer.beep(commandRejected ? BuzzerBeep::REJECT : BuzzerBeep::CONFIRM);
 
     // Confirm the change once the actuators have actually caught up,
     // rather than publishing right here. evaluateHeatPhase()/fans.update()/
@@ -287,6 +399,7 @@ void setup() {
     // ── Module init ───────────────────────────────────────────────────
     statusLed.init();
     statusLed.setPattern(LedPattern::SLOW_BLINK);
+    buzzer.init();
 
     config.init();
     profiles.init();
@@ -309,7 +422,7 @@ void setup() {
     mqtt.bindState(&state);
 
     // ── WiFi (blocking until connected — see WiFiManager_App::init()) ──
-    wifi.init();
+    wifi.init(mqtt.deviceName());
 
     // Arm the hardware watchdog only now, AFTER the blocking initial WiFi
     // connect above has finished — see SafetyMonitor::armWatchdog() for
@@ -333,6 +446,7 @@ void setup() {
 // ║    7. Commands from MQTT are applied                                 ║
 // ║    8. WiFi/MQTT connectivity maintained                              ║
 // ║    9. LED reflects overall state                                     ║
+// ║   10. Buzzer plays any pending confirm/reject/alarm pattern          ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 void loop() {
     // 1. Safety first — cheap comparisons, feeds WDT
@@ -370,8 +484,8 @@ void loop() {
     // 8. Battery voltage sense (rate-capped, optional)
     updateBatteryVoltage();
 
-    // 9. Factory reset check
-    checkFactoryReset();
+    // 9. Boot button check (WiFi setup portal / factory reset)
+    checkBootButton();
 
     // 10. WiFi / MQTT maintenance
     wifi.update();
@@ -380,6 +494,10 @@ void loop() {
     // 11. Status LED
     updateLedPattern();
     statusLed.update();
+
+    // 12. Buzzer — advances any one-shot confirm/reject beep or the
+    // repeating low-battery alarm set earlier this iteration.
+    buzzer.update();
 
     // Note: no delay() here — all modules use millis() for their own
     // timing, so loop() runs as fast as the hardware allows, which keeps

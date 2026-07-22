@@ -58,12 +58,6 @@
   opacity: 0.5;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
-}
-
 /* Tablet and up */
 @media (min-width: 640px) {
   .hero {
@@ -72,9 +66,5 @@
 
   .toggleRow {
     gap: var(--space-5);
-  }
-
-  .grid {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
 }
