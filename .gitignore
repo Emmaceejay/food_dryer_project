@@ -1,6 +1,5 @@
 # ── PlatformIO ─────────────────────────────────────────────────────────
 .pio/
-include/Secrets.h
 
 # ── VSCode (keep extensions.json; ignore generated/personal files) ─────
 .vscode/.browse.c_cpp.db*
