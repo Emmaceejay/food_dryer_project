@@ -14,11 +14,21 @@ export function deviceTopics(deviceId: string) {
   };
 }
 
-export const DISCOVERY_ANNOUNCE = 'devices/+/announce';
-export const DISCOVERY_STATUS = 'devices/+/status';
+// Wildcard subscriptions the app stays on permanently — see client.ts.
+// There's no fixed device id anymore: whichever board is actually
+// flashed/running announces itself, and the app follows it.
+export const WILDCARD_TOPICS = [
+  'devices/+/status',
+  'devices/+/announce',
+  'devices/+/telemetry',
+  'devices/+/alerts',
+];
 
-/** Extracts the {deviceId} segment from a `devices/{id}/...` topic. */
-export function deviceIdFromTopic(topic: string): string | null {
-  const match = /^devices\/([^/]+)\//.exec(topic);
-  return match ? match[1] : null;
+export type TopicKind = 'status' | 'announce' | 'telemetry' | 'alerts';
+
+/** Extracts the {deviceId} segment and topic kind from a `devices/{id}/{kind}` topic. */
+export function parseDeviceTopic(topic: string): { deviceId: string; kind: TopicKind } | null {
+  const match = /^devices\/([^/]+)\/(status|announce|telemetry|alerts)$/.exec(topic);
+  if (!match) return null;
+  return { deviceId: match[1], kind: match[2] as TopicKind };
 }

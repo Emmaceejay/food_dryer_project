@@ -1,9 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AlertEventPayload, AnnouncePayload, TelemetryPayload } from '../types/wire';
 import { decodeJson, parseAlertEvent, parseAnnounce, parseDeviceStatus, parseTelemetry } from '../mqtt/codec';
-import { deviceTopics } from '../mqtt/topics';
 import { setLocalIp } from '../mqtt/localApi';
-import { DEVICE_ID } from '../config/env';
 import { useConnection } from './ConnectionContext';
 
 interface DeviceContextValue {
@@ -33,7 +31,7 @@ interface DeviceContextValue {
 const DeviceContext = createContext<DeviceContextValue | undefined>(undefined);
 
 export function DeviceProvider({ children }: { children: ReactNode }) {
-  const { client, connState } = useConnection();
+  const { client, connState, deviceId } = useConnection();
 
   const [announce, setAnnounce] = useState<AnnouncePayload>();
   const [telemetry, setTelemetry] = useState<TelemetryPayload>();
@@ -46,37 +44,47 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   }>();
 
   useEffect(() => {
-    if (!DEVICE_ID) return;
-    const topics = deviceTopics(DEVICE_ID);
     let seq = 0;
 
-    client.onMessage((topic, payload) => {
+    // The client has already resolved which board is "current" and only
+    // forwards messages belonging to it — no device id to check here.
+    client.onMessage((kind, payload) => {
       try {
-        if (topic === topics.status) {
+        if (kind === 'status') {
           const status = parseDeviceStatus(payload);
           if (status) setDeviceOnline(status === 'online');
-        } else if (topic === topics.announce) {
+        } else if (kind === 'announce') {
           const parsed = parseAnnounce(decodeJson(payload));
           if (parsed) {
             setAnnounce(parsed);
             setLocalIp(parsed.local_ip);
           }
-        } else if (topic === topics.telemetry) {
+        } else if (kind === 'telemetry') {
           const parsed = parseTelemetry(decodeJson(payload));
           if (parsed) {
             setTelemetry(parsed);
             setTelemetryReceivedAtMs(Date.now());
           }
-        } else if (topic === topics.alerts) {
+        } else if (kind === 'alerts') {
           const parsed = parseAlertEvent(decodeJson(payload));
           if (parsed) setLastAlertEvent({ seq: ++seq, payload: parsed, receivedAtMs: Date.now() });
         }
       } catch (err) {
         // A parser bug must never take down the MQTT message loop.
-        console.error('[device] failed to handle message', topic, err);
+        console.error('[device] failed to handle message', kind, err);
       }
     });
   }, [client]);
+
+  // A newly-detected device (or a dropped connection) invalidates whatever
+  // we previously knew — start clean rather than showing stale data under
+  // what might now be a different board's identity.
+  useEffect(() => {
+    setAnnounce(undefined);
+    setTelemetry(undefined);
+    setTelemetryReceivedAtMs(undefined);
+    setDeviceOnline(undefined);
+  }, [deviceId]);
 
   // The broker only redelivers the retained status on a fresh subscribe, so
   // once our own websocket drops we can no longer vouch for the last value —

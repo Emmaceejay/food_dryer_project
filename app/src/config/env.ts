@@ -1,7 +1,8 @@
-// Broker + device identity — both fixed at build time via app/.env (see
-// app/.env.example), never exposed as editable fields in the app UI. This
-// app talks to exactly one dryer; there is nothing to pair or configure
-// at runtime.
+// Broker connection is fixed at build time via app/.env (see
+// app/.env.example), never exposed as editable fields in the app UI.
+// Device identity is NOT configured here — it's auto-detected at runtime
+// from whichever board reports itself online (see mqtt/client.ts), so the
+// same build works no matter which physical dryer it's flashed onto.
 
 import { envString } from './envVar';
 
@@ -29,9 +30,6 @@ export const BROKER_CONFIG: BrokerConfig = {
   mqttUser: envString('VITE_MQTT_USER'),
   mqttPass: envString('VITE_MQTT_PASS'),
 };
-
-/** The one dryer this app instance talks to — set once at build time. */
-export const DEVICE_ID = envString('VITE_DEVICE_ID') ?? '';
 
 /**
  * Printed to the device's serial console at boot. Required for the local

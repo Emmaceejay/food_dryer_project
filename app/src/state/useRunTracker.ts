@@ -6,7 +6,6 @@ import { recordAlertEvent } from '../db/repositories/alertsRepo';
 import { endRun, getOpenRun, startRun } from '../db/repositories/runsRepo';
 import { mirrorAlert, mirrorRunEnd, mirrorRunStart, mirrorTelemetry } from '../firebase/cloudMirror';
 import { db } from '../db/schema';
-import { DEVICE_ID } from '../config/env';
 import type { CycleState } from '../types/wire';
 
 const RUNNING_LIKE: CycleState[] = ['running', 'paused'];
@@ -25,7 +24,7 @@ const RUNNING_LIKE: CycleState[] = ['running', 'paused'];
  */
 export function useRunTracker(): void {
   const { telemetry, telemetryReceivedAtMs, lastAlertEvent } = useDevice();
-  const { connState } = useConnection();
+  const { connState, deviceId } = useConnection();
   const currentRunId = useRef<string | undefined>(undefined);
   const lastCycleState = useRef<CycleState | undefined>(undefined);
   const initialized = useRef(false);
@@ -47,8 +46,8 @@ export function useRunTracker(): void {
     void (async () => {
       if (next === 'running' && prev !== 'running' && prev !== 'paused') {
         currentRunId.current = await startRun(telemetry.active_profile, telemetry.target_temp);
-        if (DEVICE_ID) {
-          void mirrorRunStart(DEVICE_ID, currentRunId.current, telemetry.active_profile, telemetry.target_temp);
+        if (deviceId) {
+          void mirrorRunStart(deviceId, currentRunId.current, telemetry.active_profile, telemetry.target_temp);
         }
       } else if (
         prev &&
@@ -57,7 +56,7 @@ export function useRunTracker(): void {
         currentRunId.current
       ) {
         await endRun(currentRunId.current, next, telemetry.dry_progress_pct);
-        if (DEVICE_ID) void mirrorRunEnd(DEVICE_ID, currentRunId.current, next, telemetry.dry_progress_pct);
+        if (deviceId) void mirrorRunEnd(deviceId, currentRunId.current, next, telemetry.dry_progress_pct);
         currentRunId.current = undefined;
       }
 
@@ -67,15 +66,15 @@ export function useRunTracker(): void {
       lastCycleState.current = next;
 
       await recordTelemetry(telemetry, receivedAtMs, currentRunId.current);
-      if (DEVICE_ID) void mirrorTelemetry(DEVICE_ID, telemetry, currentRunId.current);
+      if (deviceId) void mirrorTelemetry(deviceId, telemetry, currentRunId.current);
     })();
-  }, [telemetry, telemetryReceivedAtMs]);
+  }, [telemetry, telemetryReceivedAtMs, deviceId]);
 
   useEffect(() => {
     if (!lastAlertEvent) return;
     void recordAlertEvent(lastAlertEvent.payload, lastAlertEvent.receivedAtMs, currentRunId.current);
-    if (DEVICE_ID) void mirrorAlert(DEVICE_ID, lastAlertEvent.payload, currentRunId.current);
-  }, [lastAlertEvent]);
+    if (deviceId) void mirrorAlert(deviceId, lastAlertEvent.payload, currentRunId.current);
+  }, [lastAlertEvent, deviceId]);
 
   const lastConnState = useRef(connState);
   useEffect(() => {

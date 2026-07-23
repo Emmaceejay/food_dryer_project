@@ -1,16 +1,13 @@
 import mqtt, { type MqttClient } from 'mqtt';
 import type { BrokerConfig } from '../config/env';
-import { deviceTopics } from './topics';
+import { WILDCARD_TOPICS, parseDeviceTopic, type TopicKind } from './topics';
+import { parseDeviceStatus } from './codec';
 
 export type ConnState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 
-/** The fixed build-time broker config plus which device to talk to. */
-export interface MqttConnectTarget extends BrokerConfig {
-  deviceId: string;
-}
-
-type MessageHandler = (topic: string, payload: Uint8Array) => void;
+type MessageHandler = (kind: TopicKind, payload: Uint8Array) => void;
 type StateHandler = (state: ConnState) => void;
+type DeviceHandler = (deviceId: string | undefined) => void;
 
 const INITIAL_BACKOFF_MS = 1000;
 const MAX_BACKOFF_MS = 30_000;
@@ -19,6 +16,15 @@ const MAX_BACKOFF_MS = 30_000;
  * Thin wrapper around mqtt.js with a controllable exponential backoff
  * (mqtt.js's built-in `reconnectPeriod` is a fixed interval, not exponential),
  * so the UI can reflect a meaningful connection state.
+ *
+ * Device auto-detection: there is no fixed device id configured anywhere —
+ * this stays subscribed to `devices/+/...` wildcards permanently and tracks
+ * whichever board is actually running as "the current device". Because a
+ * previously-used board's retained messages can still be sitting on the
+ * broker (see WILDCARD_TOPICS), a device only becomes "current" when it
+ * reports itself online — a stale retained "online"/"offline" from a board
+ * that's since been reflashed for something else never overrides the one
+ * that's actually running right now. See handleDeviceTopic().
  */
 export class DryerMqttClient {
   private client?: MqttClient;
@@ -27,11 +33,17 @@ export class DryerMqttClient {
   private state: ConnState = 'idle';
   private stateListeners = new Set<StateHandler>();
   private messageHandler?: MessageHandler;
-  private lastConfig?: MqttConnectTarget;
+  private deviceListeners = new Set<DeviceHandler>();
+  private lastConfig?: BrokerConfig;
   private userDisconnected = false;
+  private currentDeviceId?: string;
 
   getState(): ConnState {
     return this.state;
+  }
+
+  getDeviceId(): string | undefined {
+    return this.currentDeviceId;
   }
 
   onState(fn: StateHandler): () => void {
@@ -39,11 +51,18 @@ export class DryerMqttClient {
     return () => this.stateListeners.delete(fn);
   }
 
+  /** Fires immediately with the current value, then again on every change. */
+  onDeviceChange(fn: DeviceHandler): () => void {
+    this.deviceListeners.add(fn);
+    fn(this.currentDeviceId);
+    return () => this.deviceListeners.delete(fn);
+  }
+
   onMessage(fn: MessageHandler): void {
     this.messageHandler = fn;
   }
 
-  connect(cfg: MqttConnectTarget): void {
+  connect(cfg: BrokerConfig): void {
     this.userDisconnected = false;
     this.lastConfig = cfg;
     this.openConnection(cfg);
@@ -70,29 +89,11 @@ export class DryerMqttClient {
     this.openConnection(this.lastConfig);
   }
 
-  /** Subscribes to the standard device topics for the given device id. */
-  subscribeDevice(deviceId: string): void {
-    const topics = deviceTopics(deviceId);
-    const list = [topics.status, topics.announce, topics.telemetry, topics.alerts];
-    this.client?.subscribe(list, { qos: 1 }, (err) => {
-      if (err) console.error('[mqtt] subscribe failed', list, err);
-    });
-  }
-
-  /** Briefly subscribes to wildcard announce/status topics for device discovery. */
-  subscribeDiscovery(): void {
-    this.client?.subscribe(['devices/+/announce', 'devices/+/status'], { qos: 1 });
-  }
-
-  unsubscribeDiscovery(): void {
-    this.client?.unsubscribe(['devices/+/announce', 'devices/+/status']);
-  }
-
   publish(topic: string, payload: object): void {
     this.client?.publish(topic, JSON.stringify(payload), { qos: 1 });
   }
 
-  private openConnection(cfg: MqttConnectTarget): void {
+  private openConnection(cfg: BrokerConfig): void {
     const proto = cfg.mqttUseTls ? 'wss' : 'ws';
     const path = cfg.mqttPath || '/mqtt';
     const url = `${proto}://${cfg.mqttHost}:${cfg.mqttPort}${path}`;
@@ -111,14 +112,37 @@ export class DryerMqttClient {
     this.client.on('connect', () => {
       this.backoffMs = INITIAL_BACKOFF_MS;
       this.setState('connected');
-      this.subscribeDevice(cfg.deviceId);
+      this.client?.subscribe(WILDCARD_TOPICS, { qos: 1 }, (err) => {
+        if (err) console.error('[mqtt] subscribe failed', WILDCARD_TOPICS, err);
+      });
     });
-    this.client.on('message', (topic, payload) => this.messageHandler?.(topic, payload));
+    this.client.on('message', (topic, payload) => this.handleIncoming(topic, payload));
     this.client.on('close', () => this.scheduleReconnect());
     this.client.on('error', (err) => {
       console.warn('[mqtt] connection error', err);
       this.setState('error');
     });
+  }
+
+  private handleIncoming(topic: string, payload: Uint8Array): void {
+    const parsed = parseDeviceTopic(topic);
+    if (!parsed) return;
+    const { deviceId, kind } = parsed;
+
+    if (deviceId !== this.currentDeviceId) {
+      // Only a device actually reporting itself online can become "current"
+      // — never switch onto a stale retained message from a board that's
+      // since been repurposed. Announce/telemetry/alerts from an unknown
+      // device are ignored until its own status confirms it's live.
+      if (kind !== 'status' || parseDeviceStatus(payload) !== 'online') return;
+      this.currentDeviceId = deviceId;
+      this.deviceListeners.forEach((fn) => fn(deviceId));
+    }
+    // A "current device went offline" status still passes through here —
+    // deliberately not cleared, so the UI keeps showing its last-known
+    // state via the existing stale-data handling instead of blanking out.
+
+    this.messageHandler?.(kind, payload);
   }
 
   private scheduleReconnect(): void {
