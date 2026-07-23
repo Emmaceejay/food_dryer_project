@@ -27,6 +27,7 @@
 #include "CycleManager.h"
 #include "WiFiManager_App.h"
 #include "MqttManager.h"
+#include "HttpApiManager.h"
 
 // ── Global state ──────────────────────────────────────────────────────
 static DryerState         state;
@@ -43,6 +44,7 @@ static ConfigManager      config;
 static CycleManager       cycle;
 static WiFiManager_App    wifi;
 static MqttManager        mqtt;
+static HttpApiManager     httpApi;
 
 // ── Deferred command-confirmation publish ──────────────────────────────
 // Set by processCommand(), consumed one loop() iteration later — see its
@@ -135,9 +137,10 @@ static void updateBatteryVoltage() {
 }
 
 // ── Boot button (BOOT / GPIO0) — two-tier hold ──────────────────────────
-// WIFI_SETUP_HOLD_MS    -> reopen the WiFi setup portal (network reconfig
-//                          only; refused while a cycle is RUNNING/PAUSED,
-//                          since it blocks loop() for the portal's duration).
+// WIFI_SETUP_HOLD_MS    -> wipe the saved SSID/password and reopen the
+//                          WiFi setup portal fresh (refused while a cycle
+//                          is RUNNING/PAUSED, since it blocks loop() for
+//                          the portal's duration).
 // FACTORY_RESET_HOLD_MS -> full config + WiFi credential wipe and reboot.
 static unsigned long bootButtonPressedMs      = 0;
 static bool          bootButtonHeld           = false;
@@ -175,9 +178,12 @@ static void checkBootButton() {
                        state.cycleState != CycleState::PAUSED);
     if (!wifiPortalFiredThisPress && cycleIdle && heldMs >= WIFI_SETUP_HOLD_MS) {
         wifiPortalFiredThisPress = true;
+        Serial.println("[Main] WiFi reset triggered — wiping saved network, opening setup portal.");
         // Blocking, not beep(): openPortal() below blocks loop() itself
         // for the portal's duration, so the async player would never run.
         buzzer.beepBlocking(80, 80, 2);   // two short beeps — portal opening
+        wifi.resetCredentials();          // wipe saved SSID/password first —
+                                           // no fallback to the old network
         wifi.openPortal();   // blocks loop() until closed — safe: cycle is idle
     }
 }
@@ -424,6 +430,9 @@ void setup() {
     // ── WiFi (blocking until connected — see WiFiManager_App::init()) ──
     wifi.init(mqtt.deviceName());
 
+    // ── Local HTTP control API (same-network fallback, see HttpApiManager.h) ──
+    httpApi.init(config, &state);
+
     // Arm the hardware watchdog only now, AFTER the blocking initial WiFi
     // connect above has finished — see SafetyMonitor::armWatchdog() for
     // why arming it any earlier caused spurious reboots during setup.
@@ -478,7 +487,7 @@ void loop() {
     // 6. Cycle time tracking and checkpoint saves
     cycle.update(state, config);
 
-    // 7. Consume any pending MQTT command
+    // 7. Consume any pending command (MQTT or local HTTP API — same queue)
     processCommand();
 
     // 8. Battery voltage sense (rate-capped, optional)
@@ -487,9 +496,10 @@ void loop() {
     // 9. Boot button check (WiFi setup portal / factory reset)
     checkBootButton();
 
-    // 10. WiFi / MQTT maintenance
+    // 10. WiFi / MQTT / local HTTP API maintenance
     wifi.update();
     mqtt.update(state, config);
+    httpApi.update();
 
     // 11. Status LED
     updateLedPattern();

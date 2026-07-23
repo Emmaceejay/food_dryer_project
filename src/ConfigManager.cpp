@@ -6,21 +6,10 @@
 static constexpr char NS_NET[]   = "net";
 static constexpr char NS_DRYER[] = "dryer";
 static constexpr char NS_CYCLE[] = "cycle";
-static constexpr char NS_AUTH[]  = "auth";
 
 // ── init ──────────────────────────────────────────────────────────────
 void ConfigManager::init() {
-    // Generate auth token if not already stored
-    Preferences prefs;
-    prefs.begin(NS_AUTH, false);
-    _authToken = prefs.getString("token", "");
-    if (_authToken.isEmpty()) {
-        generateAndSaveAuthToken();
-        prefs.putString("token", _authToken);
-    }
-    prefs.end();
-
-    Serial.println("[Config] Auth token: " + _authToken);
+    Serial.println("[Config] Auth token: " + getAuthToken());
     Serial.println("[Config] MQTT broker: " + getMqttHost() + ":" + getMqttPort());
 }
 
@@ -91,22 +80,7 @@ void ConfigManager::setLastProfileId(const String& id) {
 
 // ── Auth token ────────────────────────────────────────────────────────
 String ConfigManager::getAuthToken() const {
-    return _authToken;
-}
-
-void ConfigManager::generateAndSaveAuthToken() {
-    // Generate 16 random bytes → 32-char hex string
-    uint8_t bytes[16];
-    for (int i = 0; i < 16; i++) bytes[i] = (uint8_t)esp_random();
-
-    _authToken = "";
-    _authToken.reserve(32);
-    for (int i = 0; i < 16; i++) {
-        char hex[3];
-        snprintf(hex, sizeof(hex), "%02x", bytes[i]);
-        _authToken += hex;
-    }
-    Serial.println("[Config] Generated new auth token: " + _authToken);
+    return String(AUTH_TOKEN);
 }
 
 // ── Cycle checkpoint ──────────────────────────────────────────────────
@@ -153,6 +127,7 @@ void ConfigManager::factoryReset() {
     wipe(NS_NET);
     wipe(NS_DRYER);
     wipe(NS_CYCLE);
-    // Do NOT wipe NS_AUTH so the token survives (it's persistent device identity)
-    Serial.println("[Config] NVS namespaces wiped (auth token preserved).");
+    // No NS_AUTH to wipe — the auth token is a compile-time constant now
+    // (Secrets.h), not stored in NVS at all.
+    Serial.println("[Config] NVS namespaces wiped.");
 }

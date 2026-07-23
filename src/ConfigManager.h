@@ -11,7 +11,9 @@
 //   "net"    — MQTT broker host, port, TLS, username, password
 //   "dryer"  — power_restore_mode, last active profile id
 //   "cycle"  — cycle checkpoint for restart recovery
-//   "auth"   — 32-hex-char auth token (generated once at first boot)
+//
+// Note: the auth token is a compile-time constant (AUTH_TOKEN in
+// Secrets.h), not stored in NVS at all — see getAuthToken().
 //
 // Note: WiFi credentials are managed by WiFiManager_App (tzapu/WiFiManager),
 // not this class — they live in their own NVS storage outside the
@@ -42,8 +44,9 @@ public:
     void   setLastProfileId(const String& id);
 
     // ── Auth token ────────────────────────────────────────────────────
-    // 32-character hex string generated once at first boot, printed to
-    // serial at startup. Used to authenticate config commands.
+    // Compile-time constant (AUTH_TOKEN in Secrets.h) — fixed rather than
+    // generated into NVS so it survives the full-chip erase before every
+    // upload. Used to authenticate config commands and the local HTTP API.
     String getAuthToken() const;
 
     // ── Cycle checkpoint ──────────────────────────────────────────────
@@ -65,8 +68,4 @@ public:
     // credentials — call WiFiManager_App::resetCredentials() alongside
     // this for a full wipe (see main.cpp checkBootButton()).
     void factoryReset();
-
-private:
-    String _authToken;
-    void generateAndSaveAuthToken();
 };

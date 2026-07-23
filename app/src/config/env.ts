@@ -32,3 +32,12 @@ export const BROKER_CONFIG: BrokerConfig = {
 
 /** The one dryer this app instance talks to — set once at build time. */
 export const DEVICE_ID = envString('VITE_DEVICE_ID') ?? '';
+
+/**
+ * Printed to the device's serial console at boot. Required for the local
+ * HTTP control API (see mqtt/localApi.ts) — that endpoint has no broker
+ * sitting in front of it gating access, so the token is mandatory there,
+ * unlike MQTT where reaching the topic at all already requires broker
+ * credentials.
+ */
+export const AUTH_TOKEN = envString('VITE_AUTH_TOKEN') ?? '';

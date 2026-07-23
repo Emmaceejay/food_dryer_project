@@ -38,4 +38,5 @@ public:
 private:
     String        _apName;
     unsigned long _lastReconnectAttemptMs = 0;
+    bool          _wasConnected = false;   // edge-detects reconnects in update() for logging
 };

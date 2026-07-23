@@ -24,7 +24,8 @@ void WiFiManager_App::init(const String& apName) {
         ESP.restart();
     }
 
-    Serial.println("[WiFi] Connected. IP: " + WiFi.localIP().toString()
+    _wasConnected = true;
+    Serial.println("[WiFi] Connected to '" + WiFi.SSID() + "'. IP: " + WiFi.localIP().toString()
                    + "  RSSI: " + WiFi.RSSI() + " dBm");
 }
 
@@ -34,7 +35,9 @@ void WiFiManager_App::openPortal() {
 
     wm.setConfigPortalTimeout(WIFI_PORTAL_TIMEOUT_S);
     if (wm.startConfigPortal(_apName.c_str())) {
-        Serial.println("[WiFi] Connected via setup portal. IP: " + WiFi.localIP().toString());
+        _wasConnected = true;
+        Serial.println("[WiFi] Connected via setup portal to '" + WiFi.SSID() + "'. IP: "
+                       + WiFi.localIP().toString() + "  RSSI: " + WiFi.RSSI() + " dBm");
     } else {
         Serial.println("[WiFi] Setup portal closed without a new connection.");
     }
@@ -42,10 +45,19 @@ void WiFiManager_App::openPortal() {
 
 void WiFiManager_App::resetCredentials() {
     wm.resetSettings();
+    _wasConnected = false;
 }
 
 void WiFiManager_App::update() {
-    if (WiFi.status() == WL_CONNECTED) return;
+    if (WiFi.status() == WL_CONNECTED) {
+        if (!_wasConnected) {
+            _wasConnected = true;
+            Serial.println("[WiFi] Reconnected to '" + WiFi.SSID() + "'. IP: "
+                           + WiFi.localIP().toString() + "  RSSI: " + WiFi.RSSI() + " dBm");
+        }
+        return;
+    }
+    _wasConnected = false;
 
     unsigned long now = millis();
     if (_lastReconnectAttemptMs == 0 ||

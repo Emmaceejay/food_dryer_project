@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { AlertEventPayload, AnnouncePayload, TelemetryPayload } from '../types/wire';
 import { decodeJson, parseAlertEvent, parseAnnounce, parseDeviceStatus, parseTelemetry } from '../mqtt/codec';
 import { deviceTopics } from '../mqtt/topics';
+import { setLocalIp } from '../mqtt/localApi';
 import { DEVICE_ID } from '../config/env';
 import { useConnection } from './ConnectionContext';
 
@@ -56,7 +57,10 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
           if (status) setDeviceOnline(status === 'online');
         } else if (topic === topics.announce) {
           const parsed = parseAnnounce(decodeJson(payload));
-          if (parsed) setAnnounce(parsed);
+          if (parsed) {
+            setAnnounce(parsed);
+            setLocalIp(parsed.local_ip);
+          }
         } else if (topic === topics.telemetry) {
           const parsed = parseTelemetry(decodeJson(payload));
           if (parsed) {

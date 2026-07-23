@@ -1,13 +1,20 @@
 import type { DryerMqttClient } from './client';
 import { deviceTopics } from './topics';
+import { tryLocalCommand } from './localApi';
 import type { CommandPayload, HeaterMode, ProfileId } from '../types/wire';
 
 /** Builders for the `command` topic — start/stop, profile, target temp, heater mode, alerts. */
 export function createCommandPublisher(client: DryerMqttClient, deviceId: string) {
   const topics = deviceTopics(deviceId);
 
-  function send(payload: CommandPayload): void {
-    client.publish(topics.command, payload);
+  // Tries the local HTTP API first (same-network, low latency); only
+  // publishes over MQTT if that didn't work — see localApi.ts for why
+  // that path fails silently rather than surfacing its own errors.
+  async function send(payload: CommandPayload): Promise<void> {
+    const sentLocally = await tryLocalCommand(payload);
+    if (!sentLocally) {
+      client.publish(topics.command, payload);
+    }
   }
 
   return {
