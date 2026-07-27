@@ -141,6 +141,8 @@ void CycleManager::resume(DryerState& state, ConfigManager& cfg) {
 }
 
 void CycleManager::stop(DryerState& state, ConfigManager& cfg) {
+    if (state.cycleState == CycleState::IDLE) return;
+
     state.cycleState      = CycleState::STOPPED;
     state.estimatedRemSec = 0;
     state.dryProgressPct  = 0;

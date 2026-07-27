@@ -18,6 +18,7 @@
 
 #include "StatusLed.h"
 #include "BuzzerManager.h"
+#include "ButtonManager.h"
 #include "SensorManager.h"
 #include "FanController.h"
 #include "HeaterController.h"
@@ -35,6 +36,7 @@ static DryerState         state;
 // ── Module instances ──────────────────────────────────────────────────
 static StatusLed          statusLed;
 static BuzzerManager      buzzer;
+static ButtonManager      buttons;
 static SensorManager      sensors;
 static FanController      fans;
 static HeaterController   heater;
@@ -292,14 +294,24 @@ static void processCommand() {
     bool commandRejected = false;
 
     // ── cycle_action ─────────────────────────────────────────────────
-    if (cmd.cycleAction == "start") {
-        cycle.start(state, config);
-    } else if (cmd.cycleAction == "pause") {
-        cycle.pause(state, config);
-    } else if (cmd.cycleAction == "resume") {
-        cycle.resume(state, config);
-    } else if (cmd.cycleAction == "stop") {
-        cycle.stop(state, config);
+    // A no-op transition (e.g. "start" while already RUNNING, "stop" while
+    // IDLE) leaves cycleState unchanged — cycle.*() all guard silently
+    // rather than erroring, so comparing before/after is how we detect
+    // that here and play REJECT instead of a misleading CONFIRM.
+    if (!cmd.cycleAction.isEmpty()) {
+        CycleState before = state.cycleState;
+
+        if (cmd.cycleAction == "start") {
+            cycle.start(state, config);
+        } else if (cmd.cycleAction == "pause") {
+            cycle.pause(state, config);
+        } else if (cmd.cycleAction == "resume") {
+            cycle.resume(state, config);
+        } else if (cmd.cycleAction == "stop") {
+            cycle.stop(state, config);
+        }
+
+        if (state.cycleState == before) commandRejected = true;
     }
 
     // ── profile selection ─────────────────────────────────────────────
@@ -406,6 +418,7 @@ void setup() {
     statusLed.init();
     statusLed.setPattern(LedPattern::SLOW_BLINK);
     buzzer.init();
+    buttons.init();
 
     config.init();
     profiles.init();
@@ -452,10 +465,12 @@ void setup() {
 // ║    4. Heat-phase state machine sets each heater's target state        ║
 // ║    5. Heater and fans drive GPIO                                     ║
 // ║    6. Cycle tracks elapsed time and saves checkpoints                ║
-// ║    7. Commands from MQTT are applied                                 ║
-// ║    8. WiFi/MQTT connectivity maintained                              ║
-// ║    9. LED reflects overall state                                     ║
-// ║   10. Buzzer plays any pending confirm/reject/alarm pattern          ║
+// ║    7. Commands from MQTT/HTTP/buttons are applied                    ║
+// ║    8. Battery voltage sensed                                        ║
+// ║    9. Physical buttons and BOOT button read                          ║
+// ║   10. WiFi/MQTT connectivity maintained                              ║
+// ║   11. LED reflects overall state                                     ║
+// ║   12. Buzzer plays any pending confirm/reject/alarm pattern          ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 void loop() {
     // 1. Safety first — cheap comparisons, feeds WDT
@@ -493,7 +508,12 @@ void loop() {
     // 8. Battery voltage sense (rate-capped, optional)
     updateBatteryVoltage();
 
-    // 9. Boot button check (WiFi setup portal / factory reset)
+    // 9. Physical control buttons — writes into state.pending; consumed by
+    //    processCommand() on the NEXT iteration (same one-loop latency the
+    //    MQTT/HTTP command paths already have).
+    buttons.update(state);
+
+    // 9b. Boot button check (WiFi setup portal / factory reset)
     checkBootButton();
 
     // 10. WiFi / MQTT / local HTTP API maintenance

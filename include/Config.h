@@ -42,14 +42,21 @@
 // All pins below are deliberately grouped on the VIN side of the header:
 //   VIN, 3V3, EN, VP(36), VN(39), D34, D35, D32, D33, D25, D26, D27,
 //   D14, D12, D13, GND
-// so the whole wiring harness routes to one side of the board. D12 is
-// left unused on purpose — see the note by PIN_DHT22_INLET. The only
-// pin that couldn't move over is PIN_FACTORY_RESET, which isn't a header
-// pin choice at all (see its note below).
+// so most of the wiring harness routes to one side of the board. D12/D13
+// are now claimed by the two control buttons (see PIN_BTN_START_PAUSE /
+// PIN_BTN_STOP below) — PIN_STATUS_LED moved to D2, off this side of the
+// header, to free D13 up for that. The only pin that couldn't move over
+// at all is PIN_FACTORY_RESET, which isn't a header pin choice at all
+// (see its note below).
 #define PIN_DHT22_INLET       14    // Silkscreen D14 — DHT22 #1: inlet / ambient air (10kΩ pull-up to 3.3V).
-                                    // Not D12: D12 is a boot-strapping pin (flash voltage select) that
-                                    // a pull-up-to-3.3V sensor sitting on it risks pulling the wrong
-                                    // way at boot, so it's left unused rather than reused here.
+                                    // Not D12: D12 is a boot-strapping pin (flash voltage select). An
+                                    // external pull-up-to-3.3V sensor sitting on it risks selecting the
+                                    // wrong flash voltage at boot, so a sensor was never put there.
+                                    // D12 is reused below for a push-to-GND button instead — that's a
+                                    // different (safe) case: no external pull-up fighting the strap,
+                                    // and the ESP32's own default weak pull-down at boot already reads
+                                    // LOW, which is the correct/matching flash-voltage selection for
+                                    // this WROOM-32's 3.3V flash.
 #define PIN_DHT22_CHAMBER    33    // Silkscreen D33 — DHT22 #2: chamber / exhaust air (10kΩ pull-up to 3.3V)
 
 // Exhaust fan relay control pin. This is the single, separate exhaust
@@ -80,8 +87,13 @@
 // Do NOT connect 12 V directly to this pin.
 #define PIN_BATTERY_SENSE    35    // Silkscreen D35 — Input-only ADC1 pin, on the VIN side already
 
-#define PIN_STATUS_LED        13    // Silkscreen D13 — Onboard LED on most ESP32 devkits (active HIGH)
-
+// GPIO2 is a strapping pin (must read LOW/floating during boot for normal
+// flash-boot mode) — driving an LED is a standard, safe use of it (it's
+// the onboard-LED pin on many ESP32 DevKitC-style boards for exactly this
+// reason); nothing here holds it at a fixed level during the boot sample
+// window, so it doesn't conflict with strapping.
+#define PIN_STATUS_LED         2    // Onboard LED on many ESP32 devkits (active HIGH)
+ 
 // NOT on the VIN side: this GPIO is hard-wired to the onboard BOOT
 // pushbutton's own trace, not a free header pin you can rewire — this
 // build reads that same physical button, so there's nothing to move.
@@ -97,6 +109,18 @@
 // with a flyback diode across the buzzer coil. Never connect the buzzer
 // directly across a GPIO pin.
 #define PIN_BUZZER            32    // Silkscreen D32
+
+// Physical local-control buttons — momentary push-to-GND, INPUT_PULLUP,
+// active LOW (same convention as PIN_FACTORY_RESET above). Local-only
+// basic cycle control; profile/target-temp/alert-ack remain app-only —
+// see ButtonManager.h. D12/D13 sit adjacent to each other and to GND on
+// this header (see the VIN-side pin list above), for one clean two-wire
+// run. D12 is a boot-strapping pin (flash voltage select) — safe here
+// because this is a plain push-to-GND button with no external pull-up
+// fighting the ESP32's own default weak pull-down at boot (see the note
+// by PIN_DHT22_INLET for why that distinction matters).
+#define PIN_BTN_START_PAUSE   13    // Silkscreen D13 — short press: start/pause/resume (context-dependent)
+#define PIN_BTN_STOP          12    // Silkscreen D12 — ~1s hold to confirm: stop
 
 // ── Safety thresholds ────────────────────────────────────────────────
 // Firmware overtemp cutoff — the only hard temperature ceiling in this
@@ -145,6 +169,15 @@
 #define WIFI_SETUP_HOLD_MS      3000UL    // Hold BOOT button this long to open WiFi setup portal
 #define FACTORY_RESET_HOLD_MS   5000UL    // Hold BOOT button this long to wipe creds
 #define WIFI_PORTAL_TIMEOUT_S     180     // Setup AP stays up this long before giving up
+
+// ── Physical control buttons (GPIO13/12) — independent of app control ──
+// See ButtonManager.h. BUTTON_DEBOUNCE_MS filters contact bounce for the
+// Start/Pause/Resume button (not hold-based — a normal-speed press).
+// BUTTON_STOP_HOLD_MS mirrors the BOOT button's hold-duration pattern
+// above, sized to prevent an accidental bump from stopping a multi-hour
+// dry cycle.
+#define BUTTON_DEBOUNCE_MS      40UL    // Contact-bounce settle time before a press counts as real
+#define BUTTON_STOP_HOLD_MS   1000UL    // Hold Stop button this long to confirm
 
 // ── Device identity ──────────────────────────────────────────────────
 #define DEVICE_TYPE       "food_dryer"
