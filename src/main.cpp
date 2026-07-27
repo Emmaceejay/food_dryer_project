@@ -59,6 +59,12 @@ static uint8_t       lowBatteryDebounceCount = 0;
 static bool          batteryChargingLatched  = false;
 static uint8_t       chargeStateDebounceCount = 0;
 
+// What updateBatteryVoltage() would like the buzzer alarm to be, absent
+// any sensor fault. Only one alarm can play at a time, and sensor faults
+// take priority — see updateAlarmPattern(), which arbitrates between this
+// and state.alertFlags every loop() iteration.
+static BuzzerAlarm   desiredBatteryAlarm     = BuzzerAlarm::NONE;
+
 // State-of-charge lookup for a 12V lead-acid pack, resting-voltage curve
 // (25°C, no load/charge current). The pack is read here while it may be
 // under load or actively charging, not truly at rest, so treat the
@@ -129,12 +135,27 @@ static void updateBatteryVoltage() {
     }
 
     if (lowBatteryDebounceCount >= BATTERY_LOW_DEBOUNCE_READS) {
-        buzzer.setAlarm(state.batteryVoltage < BATTERY_CRITICAL_VOLTAGE_V
-                             ? BuzzerAlarm::LOW_BATTERY_CRIT
-                             : BuzzerAlarm::LOW_BATTERY_WARN);
+        desiredBatteryAlarm = state.batteryVoltage < BATTERY_CRITICAL_VOLTAGE_V
+                                   ? BuzzerAlarm::LOW_BATTERY_CRIT
+                                   : BuzzerAlarm::LOW_BATTERY_WARN;
     } else if (state.batteryVoltage <= 0.0f ||
                state.batteryVoltage >= BATTERY_LOW_VOLTAGE_V + BATTERY_RECOVERY_MARGIN_V) {
-        buzzer.setAlarm(BuzzerAlarm::NONE);
+        desiredBatteryAlarm = BuzzerAlarm::NONE;
+    }
+}
+
+// Picks which alarm the buzzer should play this iteration. Only one alarm
+// can be active at a time (see BuzzerManager), so sensor faults — which
+// are safety-relevant — always win over the battery warning, and chamber
+// (heater-cutting) wins over inlet. See BuzzerManager.h for why each
+// pattern is deliberately distinct.
+static void updateAlarmPattern() {
+    if (state.alertFlags & ALERT_SENSOR_FAULT_CHAMBER) {
+        buzzer.setAlarm(BuzzerAlarm::SENSOR_FAULT_CHAMBER);
+    } else if (state.alertFlags & ALERT_SENSOR_FAULT_INLET) {
+        buzzer.setAlarm(BuzzerAlarm::SENSOR_FAULT_INLET);
+    } else {
+        buzzer.setAlarm(desiredBatteryAlarm);
     }
 }
 
@@ -466,7 +487,7 @@ void setup() {
 // ║    5. Heater and fans drive GPIO                                     ║
 // ║    6. Cycle tracks elapsed time and saves checkpoints                ║
 // ║    7. Commands from MQTT/HTTP/buttons are applied                    ║
-// ║    8. Battery voltage sensed                                        ║
+// ║    8. Battery voltage sensed; alarm arbitrated against sensor faults ║
 // ║    9. Physical buttons and BOOT button read                          ║
 // ║   10. WiFi/MQTT connectivity maintained                              ║
 // ║   11. LED reflects overall state                                     ║
@@ -507,6 +528,10 @@ void loop() {
 
     // 8. Battery voltage sense (rate-capped, optional)
     updateBatteryVoltage();
+
+    // 8b. Arbitrate which alarm the buzzer plays — sensor faults (fresh as
+    // of step 3's safety re-check) outrank the battery warning.
+    updateAlarmPattern();
 
     // 9. Physical control buttons — writes into state.pending; consumed by
     //    processCommand() on the NEXT iteration (same one-loop latency the

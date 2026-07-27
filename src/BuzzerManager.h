@@ -32,10 +32,20 @@ enum class BuzzerBeep : uint8_t {
     REJECT  = 1,   // 2 short beeps — command/profile rejected
 };
 
+// Urgency ordering (each pattern is deliberately distinct in beep count,
+// duration AND repeat period, so the operator can tell conditions apart
+// by ear without looking at the app):
+//   LOW_BATTERY_WARN   < LOW_BATTERY_CRIT   < SENSOR_FAULT_INLET   < SENSOR_FAULT_CHAMBER
+// Chamber is the most urgent because SafetyMonitor cuts the heater the
+// instant that fault raises (see SafetyMonitor::checkSensorFault) — it
+// demands attention now. Inlet does not gate the heater, so its pattern
+// is clearly separate from — but calmer than — chamber's.
 enum class BuzzerAlarm : uint8_t {
-    NONE             = 0,
-    LOW_BATTERY_WARN = 1,   // 3 short beeps, repeating every ~60 s
-    LOW_BATTERY_CRIT = 2,   // 3 short beeps, repeating every ~15 s
+    NONE                = 0,
+    LOW_BATTERY_WARN    = 1,   // 3 short (70ms) beeps, repeating every ~60 s
+    LOW_BATTERY_CRIT    = 2,   // 3 short (70ms) beeps, repeating every ~15 s
+    SENSOR_FAULT_INLET  = 3,   // 3 longer (150ms) beeps, repeating every ~20 s — non-critical, but needs attention
+    SENSOR_FAULT_CHAMBER = 4,  // 4 rapid, sharp beeps, repeating every ~8 s — safety-critical, heater is cut
 };
 
 class BuzzerManager {
@@ -62,7 +72,11 @@ private:
     bool             _oneShotActive = false;
     unsigned long    _oneShotLastMs = 0;
 
-    // Alarm sequence player (loops indefinitely while _alarm != NONE)
+    // Alarm sequence player (loops indefinitely while _alarm != NONE).
+    // Steps/count are cached here by setAlarm() — patterns differ in
+    // length now that each alarm has its own distinct signature.
+    const uint16_t* _alarmSteps     = nullptr;
+    uint8_t          _alarmStepCount = 0;
     uint8_t       _alarmStepIndex = 0;
     unsigned long _alarmLastMs    = 0;
 
