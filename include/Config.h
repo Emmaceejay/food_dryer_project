@@ -193,6 +193,10 @@
 // ── Battery ADC ──────────────────────────────────────────────────────
 // V_bat = analogReadMilliVolts(PIN_BATTERY_SENSE) × VBAT_DIVIDER_RATIO / 1000.0
 #define VBAT_DIVIDER_RATIO  6.0f   // (R1+R2)/R2 = 12/2 = 6.0 (10kΩ + 2kΩ)
+#define BATTERY_ADC_SAMPLES   16   // Averaged per read — ESP32 ADC1 is noisy enough on a
+                                   // single raw sample to swing the computed pack voltage
+                                   // by several hundred mV, which can spuriously dip below
+                                   // BATTERY_LOW_VOLTAGE_V even at a steady, healthy pack.
 
 // ── Battery low-voltage buzzer warning ─────────────────────────────────
 // 12V/100Ah lead-acid pack (see Design Doc "Power Supply"). These are

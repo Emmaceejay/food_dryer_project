@@ -99,8 +99,17 @@ export class DryerMqttClient {
     const url = `${proto}://${cfg.mqttHost}:${cfg.mqttPort}${path}`;
     this.setState('connecting');
 
-    this.client?.removeAllListeners();
-    this.client = mqtt.connect(url, {
+    // Tear down any previous client's socket (e.g. from React StrictMode's
+    // dev-mode double-invoke of the connect effect). Deliberately NOT
+    // calling removeAllListeners() here: a still-connecting client's
+    // internal connack-timeout timer isn't cancelled by end() and can
+    // still fire afterwards — emitting 'error' with no listener attached
+    // makes EventEmitter throw instead of just no-op'ing. Keeping the
+    // (isCurrent()-guarded) listeners in place lets that stale event get
+    // swallowed harmlessly instead.
+    this.client?.end(true);
+
+    const client = mqtt.connect(url, {
       username: cfg.mqttUser || undefined,
       password: cfg.mqttPass || undefined,
       clientId: `pwa_${crypto.randomUUID().slice(0, 8)}`,
@@ -108,17 +117,27 @@ export class DryerMqttClient {
       reconnectPeriod: 0,
       connectTimeout: 8000,
     });
+    this.client = client;
+    const isCurrent = () => this.client === client;
 
-    this.client.on('connect', () => {
+    client.on('connect', () => {
+      if (!isCurrent()) return;
       this.backoffMs = INITIAL_BACKOFF_MS;
       this.setState('connected');
-      this.client?.subscribe(WILDCARD_TOPICS, { qos: 1 }, (err) => {
+      client.subscribe(WILDCARD_TOPICS, { qos: 1 }, (err) => {
         if (err) console.error('[mqtt] subscribe failed', WILDCARD_TOPICS, err);
       });
     });
-    this.client.on('message', (topic, payload) => this.handleIncoming(topic, payload));
-    this.client.on('close', () => this.scheduleReconnect());
-    this.client.on('error', (err) => {
+    client.on('message', (topic, payload) => {
+      if (!isCurrent()) return;
+      this.handleIncoming(topic, payload);
+    });
+    client.on('close', () => {
+      if (!isCurrent()) return;
+      this.scheduleReconnect();
+    });
+    client.on('error', (err) => {
+      if (!isCurrent()) return;
       console.warn('[mqtt] connection error', err);
       this.setState('error');
     });

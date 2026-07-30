@@ -102,7 +102,18 @@ static uint8_t batteryVoltageToPct(float v) {
 static void updateBatteryVoltage() {
     if (millis() - lastBatReadMs < INTERVAL_BATSENSE_MS) return;
     lastBatReadMs = millis();
-    uint32_t mV = analogReadMilliVolts(PIN_BATTERY_SENSE);
+
+    // A single analogReadMilliVolts() sample is noisy enough on its own
+    // (ESP32 ADC1 ± a few hundred mV) to swing the computed pack voltage
+    // by several hundred mV between reads — enough to intermittently dip
+    // under BATTERY_LOW_VOLTAGE_V even while the pack is actually resting
+    // steady. Average a burst of samples to smooth that out before the
+    // low-battery decision below ever sees the value.
+    uint32_t mVSum = 0;
+    for (uint8_t i = 0; i < BATTERY_ADC_SAMPLES; i++) {
+        mVSum += analogReadMilliVolts(PIN_BATTERY_SENSE);
+    }
+    uint32_t mV = mVSum / BATTERY_ADC_SAMPLES;
     state.batteryVoltage = (float)mV * VBAT_DIVIDER_RATIO / 1000.0f;
     state.batteryPct     = batteryVoltageToPct(state.batteryVoltage);
 
