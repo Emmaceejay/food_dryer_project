@@ -21,8 +21,8 @@
 // IMPORTANT: keep fan relay polarity the SAME as heater relay polarity
 // so a single relay module board can control all three channels.
 // ─────────────────────────────────────────────────────────────────────
-#define RELAY_ACTIVE_HIGH   // comment out and use RELAY_ACTIVE_LOW if needed
-// #define RELAY_ACTIVE_LOW
+// #define RELAY_ACTIVE_HIGH   // comment out and use RELAY_ACTIVE_LOW if needed
+#define RELAY_ACTIVE_LOW
 
 #ifdef RELAY_ACTIVE_HIGH
   #define RELAY_ON_LEVEL  HIGH
